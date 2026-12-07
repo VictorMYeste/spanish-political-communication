@@ -10,6 +10,9 @@ data/*
 # Candida test files shared with Victor, not to be committed
 candida_spanish_reactions/
 
+# Shared files
+shared
+
 # Paper
 paper/
 
