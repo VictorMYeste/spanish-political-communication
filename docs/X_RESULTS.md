@@ -97,9 +97,31 @@ longer returns, most likely deleted. The posts of the extension are those still 
 
 With the extension the corpus has 11,747 posts (Sánchez 4,234, Feijóo 3,737,
 Abascal 3,776; 8,382 original, 2,654 quote, 711 reply), from 2022-04-01 to
-2026-12-06. The processed tables were not rebuilt: `x_stimuli.csv` and the
-files derived from it still hold the first corpus, which the persona
-experiments used.
+2026-12-06. The tables in `data/processed/` were not rebuilt: `x_stimuli.csv`
+and the files derived from it still hold the first corpus, which the persona
+experiments used. The extended corpus went through the same steps
+(`build_x_tables.py`, `assign_x_topics.py`, `prepare_x_stimuli.py`,
+`sample_x_stimuli.py`) into `data/processed/x_extended_20261206/`. Every post
+of the first window keeps the same topic, exclusion reasons, anonymized text
+and selection there, and the topics kept by the coverage check are the same
+four (health still has only 4 Abascal posts).
+
+Of the 757 new original posts, 672 pass every check and 106 are on the four
+topics, so the stimuli grow from 1,075 to 1,181:
+
+| New stimuli | Sánchez | Feijóo | Abascal | Total |
+| --- | ---: | ---: | ---: | ---: |
+| economy_employment | 20 | 3 | 0 | 23 |
+| household_costs | 35 | 11 | 3 | 49 |
+| immigration_border | 4 | 6 | 6 | 16 |
+| corruption | 1 | 9 | 8 | 18 |
+| **Total** | **60** | **29** | **17** | **106** |
+| of which pre-campaign, 2 Oct to 12 Nov | 27 | 19 | 15 | 61 |
+| of which campaign, 13 to 27 Nov | 32 | 10 | 2 | 44 |
+| of which election day and after, 29 Nov to 6 Dec | 1 | 0 | 0 | 1 |
+
+Periods use Madrid dates. The campaign runs the 15 days that end the day
+before the reflection day (28 November).
 
 The API behaved differently from the first run in one respect: the page after
 the last one came back empty instead of repeating the last post. The
