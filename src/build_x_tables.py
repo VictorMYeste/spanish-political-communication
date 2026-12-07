@@ -161,7 +161,11 @@ def collect_referenced(raw_dir: Path, actor_ids: Iterable[str]) -> Dict[str, Dic
 
 
 def manifest_timestamps(raw_dir: Path) -> Dict[Tuple[str, str], str]:
-    """Map (actor, month) to the time its collection finished."""
+    """Map (actor, raw file stem) to the time its collection finished.
+
+    The stem is the month (2024-01) unless the month was collected in parts,
+    whose later files are named like 2026-10_from-20261002T103857Z.
+    """
     path = raw_dir / "manifest.jsonl"
     stamps: Dict[Tuple[str, str], str] = {}
     if not path.exists():
@@ -175,9 +179,9 @@ def manifest_timestamps(raw_dir: Path) -> Dict[Tuple[str, str], str]:
         except ValueError:
             continue
         if record.get("type") == "month_complete":
-            stamps[(str(record.get("actor_id")), str(record.get("month")))] = str(
-                record.get("finished_at_utc", "")
-            )
+            file_name = record.get("file")
+            stem = Path(str(file_name)).stem if file_name else str(record.get("month"))
+            stamps[(str(record.get("actor_id")), stem)] = str(record.get("finished_at_utc", ""))
     return stamps
 
 
