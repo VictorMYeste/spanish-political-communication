@@ -62,3 +62,45 @@ is no longer available.
   `str.splitlines()` treats it as a line break, which split stored JSON pages
   in two and silently dropped 236 posts from the first build. The readers now
   split on newlines only. The stored data was never affected.
+
+## Extension to 6 December 2026
+
+The corpus was extended through the campaign and the week after the general
+election of 29 November 2026, with the same query and fields as the first run.
+
+| Field | Value |
+| --- | --- |
+| Window | 2026-10-02T10:38:57Z (where the first run stopped) to 2026-12-07T00:00:00Z |
+| Command | `python src/collect_x.py --end 2026-12-07 --skip-counts --yes`, after a separate `--counts-only` run the same morning |
+| Collected at (UTC) | 2026-12-07 |
+| Cost | about $5.12 ($0.09 counts, 884 post reads, 122 referenced-post reads) |
+| Raw data | October in `<actor_id>/2026-10_from-20261002T103857Z.jsonl`, November and December in `<YYYY-MM>.jsonl` |
+
+| Actor ID | Counted | Collected | Original | Quote | Reply |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `pedro_sanchez` | 335 | 332 | 308 | 24 | 0 |
+| `alberto_nunez_feijoo` | 228 | 222 | 199 | 23 | 0 |
+| `santiago_abascal` | 333 | 330 | 250 | 75 | 5 |
+| **Total** | **896** | **884** | **757** | **122** | **5** |
+
+November, the campaign month, holds 490 of the 757 original posts (Sánchez
+216, Feijóo 119, Abascal 155). In the six days of December there are 11.
+Abascal posted a much larger share of original posts than before (76%,
+against 38% over the first window).
+
+Twelve counted posts (1.3%) were not returned: one in each October slice, two
+in the November slices of Sánchez and Abascal, and five in Feijóo's November.
+Every slice ended with an empty page and no `next_token`, so pagination was
+complete. These are posts the counts endpoint still includes but search no
+longer returns, most likely deleted. The posts of the extension are those still public on
+2026-12-07.
+
+With the extension the corpus has 11,747 posts (Sánchez 4,234, Feijóo 3,737,
+Abascal 3,776; 8,382 original, 2,654 quote, 711 reply), from 2022-04-01 to
+2026-12-06. The processed tables were not rebuilt: `x_stimuli.csv` and the
+files derived from it still hold the first corpus, which the persona
+experiments used.
+
+The API behaved differently from the first run in one respect: the page after
+the last one came back empty instead of repeating the last post. The
+collector stops on either.

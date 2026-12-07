@@ -8,7 +8,7 @@ Working data for the project [spanish-political-communication](https://github.co
 | Team | Víctor Yeste (UPV), Candida Maria Greco (UNICAL), Paolo Rosso (UPV) |
 | Controller | Universitat Politècnica de València |
 | Contact | vicyesmo@upv.es |
-| Last updated | 2026-10-02 |
+| Last updated | 2026-12-07 |
 
 ## What this is
 
@@ -42,14 +42,14 @@ Folders for the other sources (`raw/congreso/`, `raw/moncloa/`, `cache/`) appear
 
 | | |
 | --- | --- |
-| Collected | 2026-10-02 |
-| Window | 2022-04-01 to 2026-10-02 |
+| Collected | 2026-10-02, extended on 2026-12-07 |
+| Window | 2022-04-01 to 2026-12-06 |
 | Query | `from:<user_id> -is:retweet`, so retweets are excluded |
-| Posts | 10,863 (Sánchez 3,902, Feijóo 3,515, Abascal 3,446) |
+| Posts | 11,747 (Sánchez 4,234, Feijóo 3,737, Abascal 3,776); the processed tables still hold the 10,863 of the first collection |
 | Also stored | 3,032 quoted or replied-to posts, kept so short posts can be read in context |
 | Source | Official X API v2, full-archive search, paid per post |
 
-Details and quality control: `docs/X_RESULTS.md` in the repository. The corpus is the set of posts that were still public on the collection date; deleted posts cannot be retrieved.
+Details and quality control: `docs/X_RESULTS.md` in the repository. The corpus is the set of posts that were still public on each collection date; deleted posts cannot be retrieved.
 
 ## Rules
 
@@ -61,7 +61,7 @@ Details and quality control: `docs/X_RESULTS.md` in the repository. The corpus i
 
 ## If the data is lost
 
-Everything can be rebuilt from the repository, but re-collecting from X costs money again, about $73 for the window above. Keep a second copy on another disk.
+Everything can be rebuilt from the repository, but re-collecting from X costs money again, about $78 for the window above. Keep a second copy on another disk.
 
 ```bash
 python src/check_x_access.py --write-ids
