@@ -85,6 +85,82 @@ def test_manifest_round_trip(tmp_path):
     assert collect.load_manifest(tmp_path / "missing.jsonl") == {}
 
 
+def complete(month, start, end):
+    return {"type": "month_complete", "actor_id": "a", "month": month, "start_time": start, "end_time": end}
+
+
+def test_manifest_keeps_every_part_of_a_month(tmp_path):
+    path = tmp_path / "manifest.jsonl"
+    collect.append_manifest(path, complete("2026-10", "2026-10-01T00:00:00Z", "2026-10-02T10:38:57Z"))
+    collect.append_manifest(path, complete("2026-10", "2026-10-02T10:38:57Z", "2026-11-01T00:00:00Z"))
+    assert len(collect.load_manifest(path)[("a", "2026-10")]) == 2
+
+
+def test_covered_until_follows_contiguous_parts():
+    whole = [complete("2026-09", "2026-09-01T00:00:00Z", "2026-10-01T00:00:00Z")]
+    assert collect.covered_until(whole, utc("2026-09-01T00:00:00")) == utc("2026-10-01T00:00:00")
+    partial = [complete("2026-10", "2026-10-01T00:00:00Z", "2026-10-02T10:38:57Z")]
+    assert collect.covered_until(partial, utc("2026-10-01T00:00:00")) == utc("2026-10-02T10:38:57")
+    # A later --start inside the covered stretch is covered as far as it goes.
+    assert collect.covered_until(partial, utc("2026-10-02T00:00:00")) == utc("2026-10-02T10:38:57")
+    parts = partial + [complete("2026-10", "2026-10-02T10:38:57Z", "2026-11-01T00:00:00Z")]
+    assert collect.covered_until(parts, utc("2026-10-01T00:00:00")) == utc("2026-11-01T00:00:00")
+    # A gap stops the reach; a start outside the covered stretch is not covered.
+    gap = partial + [complete("2026-10", "2026-10-15T00:00:00Z", "2026-11-01T00:00:00Z")]
+    assert collect.covered_until(gap, utc("2026-10-01T00:00:00")) == utc("2026-10-02T10:38:57")
+    assert collect.covered_until(partial, utc("2026-10-20T00:00:00")) is None
+    assert collect.covered_until([], utc("2026-10-01T00:00:00")) is None
+
+
+def test_slice_file_name_keeps_earlier_pages():
+    assert collect.slice_file_name("2026-11", utc("2026-11-01T00:00:00"), resumed=False) == "2026-11.jsonl"
+    assert (
+        collect.slice_file_name("2026-10", utc("2026-10-02T10:38:57"), resumed=True)
+        == "2026-10_from-20261002T103857Z.jsonl"
+    )
+
+
+def test_partial_month_is_resumed_without_touching_earlier_pages(tmp_path, monkeypatch):
+    """A month an earlier run ended inside is collected from where that run stopped."""
+    raw_dir = tmp_path / "raw"
+    earlier = raw_dir / "a" / "2026-10.jsonl"
+    earlier.parent.mkdir(parents=True)
+    earlier.write_text('{"data": [{"id": "1"}]}\n', encoding="utf-8")
+    collect.append_manifest(
+        raw_dir / "manifest.jsonl",
+        {**complete("2026-10", "2026-10-01T00:00:00Z", "2026-10-02T10:38:57Z"), "file": "a/2026-10.jsonl"},
+    )
+    (tmp_path / "accounts.json").write_text(json.dumps([{"actor_id": "a", "x_handle": "h", "x_user_id": "123"}]), encoding="utf-8")
+    (tmp_path / "config.json").write_text(
+        json.dumps({"collection_start": "2022-04-01", "query_template": "from:{x_user_id} -is:retweet", "tweet_fields": []}),
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").write_text("X_BEARER_TOKEN=token\n", encoding="utf-8")
+    session = FakeSession([
+        FakeResponse(200, {"meta": {"total_tweet_count": 1}}),
+        FakeResponse(200, {"meta": {"total_tweet_count": 0}}),
+        FakeResponse(200, {"data": [{"id": "2"}], "meta": {}}),
+        FakeResponse(200, {"meta": {}}),
+    ])
+    monkeypatch.setattr(collect.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(collect.requests, "Session", lambda: session)
+    monkeypatch.setattr(sys, "argv", [
+        "collect_x.py", "--yes", "--accounts", str(tmp_path / "accounts.json"),
+        "--config", str(tmp_path / "config.json"), "--env-file", str(tmp_path / ".env"),
+        "--raw-dir", str(raw_dir), "--start", "2026-10-01", "--end", "2026-11-15",
+    ])
+    assert collect.main() == 0
+    assert session.calls[0]["params"]["start_time"] == "2026-10-02T10:38:57Z"
+    assert session.calls[0]["params"]["end_time"] == "2026-11-01T00:00:00Z"
+    assert session.calls[1]["params"]["start_time"] == "2026-11-01T00:00:00Z"
+    assert earlier.read_text(encoding="utf-8") == '{"data": [{"id": "1"}]}\n'
+    assert (raw_dir / "a" / "2026-10_from-20261002T103857Z.jsonl").exists()
+    assert (raw_dir / "a" / "2026-11.jsonl").exists()
+    # Both parts of October are now recorded and cover the whole month.
+    records = collect.load_manifest(raw_dir / "manifest.jsonl")[("a", "2026-10")]
+    assert collect.covered_until(records, utc("2026-10-01T00:00:00")) == utc("2026-11-01T00:00:00")
+
+
 def test_manifest_survives_unicode_line_separators(tmp_path):
     """U+2028 in a logged value must not be treated as a line break."""
     path = tmp_path / "manifest.jsonl"

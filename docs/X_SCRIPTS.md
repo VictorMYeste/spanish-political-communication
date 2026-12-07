@@ -78,6 +78,8 @@ The script reads `config/x_accounts.json` and `config/x_collection.json` and, fo
 4. logs every request in `data/raw/x/manifest.jsonl` and marks each finished month, so an interrupted run resumes where it stopped;
 5. reports any month whose collected total differs from its count.
 
+A month that an earlier run ended inside (because that run had no `--end` and stopped on its collection day) is resumed from the exact time the earlier run stopped. Its remaining posts go to their own file, `<YYYY-MM>_from-<UTC start>.jsonl` (for example `2026-10_from-20261002T103857Z.jsonl`), so the earlier pages are neither paid for again nor overwritten. To extend the corpus, give only the new end: `python src/collect_x.py --end 2026-12-07`.
+
 Useful options:
 
 * `--counts-only`: count and estimate, download nothing.

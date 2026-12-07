@@ -12,7 +12,9 @@ that short posts keep their context; each referenced post is an extra read.
 
 Response pages are stored untouched, one JSON page per line, and every request
 is logged in a manifest. Months already marked complete are skipped, so an
-interrupted run can be resumed.
+interrupted run can be resumed. A month that an earlier run ended inside is
+collected from where that run stopped, into a file of its own, so a later run
+can extend the corpus without downloading or overwriting the earlier pages.
 """
 
 from __future__ import annotations
@@ -85,9 +87,13 @@ def build_query(template: str, user_id: str) -> str:
     return template.format(x_user_id=user_id)
 
 
-def load_manifest(path: Path) -> Dict[Tuple[str, str], Dict[str, object]]:
-    """Read the manifest and return the months already marked complete."""
-    completed: Dict[Tuple[str, str], Dict[str, object]] = {}
+def load_manifest(path: Path) -> Dict[Tuple[str, str], List[Dict[str, object]]]:
+    """Read the manifest and return, per (actor, month), its completed slices.
+
+    A month can have several records when it was collected in parts, for
+    example up to the day of one run and the rest of it in a later run.
+    """
+    completed: Dict[Tuple[str, str], List[Dict[str, object]]] = {}
     if not path.exists():
         return completed
     # Split on newlines only: a logged query or text can contain U+2028,
@@ -101,8 +107,40 @@ def load_manifest(path: Path) -> Dict[Tuple[str, str], Dict[str, object]]:
         except ValueError:
             continue
         if record.get("type") == "month_complete":
-            completed[(str(record.get("actor_id")), str(record.get("month")))] = record
+            key = (str(record.get("actor_id")), str(record.get("month")))
+            completed.setdefault(key, []).append(record)
     return completed
+
+
+def covered_until(records: Iterable[Mapping[str, object]], start: datetime) -> Optional[datetime]:
+    """Return how far the completed slices reach, without gaps, from start.
+
+    None means that start itself is not covered. Records without both
+    timestamps are ignored.
+    """
+    spans = []
+    for record in records:
+        if record.get("start_time") and record.get("end_time"):
+            spans.append((parse_day(str(record["start_time"])), parse_day(str(record["end_time"]))))
+    reach: Optional[datetime] = None
+    cursor = start
+    for span_start, span_end in sorted(spans):
+        if span_start > cursor:
+            break
+        if span_end > cursor:
+            cursor = reach = span_end
+    return reach
+
+
+def slice_file_name(label: str, slice_start: datetime, resumed: bool) -> str:
+    """Name of the raw file of a slice.
+
+    A month collected in one go keeps <YYYY-MM>.jsonl. The rest of a month
+    collected in part goes to its own file, so the earlier pages are kept.
+    """
+    if not resumed:
+        return f"{label}.jsonl"
+    return f"{label}_from-{slice_start.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.jsonl"
 
 
 def append_manifest(path: Path, record: Mapping[str, object]) -> None:
@@ -283,6 +321,14 @@ def parse_day(value: str) -> datetime:
     return moment.astimezone(timezone.utc)
 
 
+def describe_slice(slice_start: datetime, slice_end: datetime) -> str:
+    """Note the bounds of a slice that does not cover a whole month."""
+    month_start = slice_start.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if slice_start == month_start and slice_end.day == 1 and slice_end.time() == datetime.min.time():
+        return ""
+    return f" ({api_timestamp(slice_start)} to {api_timestamp(slice_end)})"
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--accounts", type=Path, default=ROOT / "config" / "x_accounts.json")
@@ -345,15 +391,25 @@ def main() -> int:
     completed = {} if args.force else load_manifest(manifest_path)
     client = Client(token, manifest_path, timeout=args.timeout, max_cost=args.max_cost)
 
-    pending: List[Tuple[Dict[str, object], str, datetime, datetime]] = []
-    skipped = 0
+    pending: List[Tuple[Dict[str, object], str, datetime, datetime, str]] = []
+    skipped = resumed = 0
     for account in accounts:
         for label, slice_start, slice_end in month_slices(start, end):
-            if (account["actor_id"], label) in completed:
+            records = completed.get((str(account["actor_id"]), label), [])
+            reach = covered_until(records, slice_start)
+            if reach is not None and reach >= slice_end:
                 skipped += 1
                 continue
-            pending.append((account, label, slice_start, slice_end))
-    print(f"{len(pending)} month(s) to collect, {skipped} already complete.")
+            if reach is not None:
+                # Collected in part before: fetch only the rest of the month.
+                slice_start = reach
+                resumed += 1
+            file_name = slice_file_name(label, slice_start, resumed=bool(records))
+            pending.append((account, label, slice_start, slice_end, file_name))
+    print(
+        f"{len(pending)} month(s) to collect ({resumed} of them resumed after an "
+        f"earlier partial run), {skipped} already complete."
+    )
     if not pending:
         return 0
 
@@ -363,12 +419,12 @@ def main() -> int:
     else:
         print("\nCounting posts (full-archive counts, $0.010 per request)...")
         try:
-            for account, label, slice_start, slice_end in pending:
+            for account, label, slice_start, slice_end, _ in pending:
                 query = build_query(str(settings["query_template"]), str(account["x_user_id"]))
                 context = {"actor_id": account["actor_id"], "month": label, "query": query}
                 total = count_month(client, query, slice_start, slice_end, context)
                 counts[(str(account["actor_id"]), label)] = total
-                print(f"  {account['actor_id']:>22} {label}: {total:>5} posts")
+                print(f"  {account['actor_id']:>22} {label}: {total:>5} posts{describe_slice(slice_start, slice_end)}")
         except AccessError as error:
             print(f"\nAccess error: {error}")
             return 1
@@ -405,11 +461,11 @@ def main() -> int:
     print("\nDownloading...")
     collected_posts = collected_referenced = 0
     try:
-        for account, label, slice_start, slice_end in pending:
+        for account, label, slice_start, slice_end, file_name in pending:
             actor_id = str(account["actor_id"])
             query = build_query(str(settings["query_template"]), str(account["x_user_id"]))
             context = {"actor_id": actor_id, "month": label, "query": query}
-            out_file = raw_dir / actor_id / f"{label}.jsonl"
+            out_file = raw_dir / actor_id / file_name
             posts, referenced, pages = collect_month(
                 client, query, slice_start, slice_end, settings, out_file, context
             )
@@ -418,7 +474,10 @@ def main() -> int:
                 status = "not counted"
             else:
                 status = "ok" if posts == expected else f"expected {expected}"
-            print(f"  {actor_id:>22} {label}: {posts:>5} posts, {referenced:>4} referenced, {pages} page(s) ({status})")
+            print(
+                f"  {actor_id:>22} {label}: {posts:>5} posts, {referenced:>4} referenced, "
+                f"{pages} page(s) ({status}){describe_slice(slice_start, slice_end)}"
+            )
             collected_posts += posts
             collected_referenced += referenced
             append_manifest(

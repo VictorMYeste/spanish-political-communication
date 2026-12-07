@@ -156,6 +156,29 @@ def test_posts_containing_unicode_line_separators_are_read(tmp_path):
     assert " " in rows[0]["text"]
 
 
+def test_a_month_collected_in_parts_keeps_each_retrieval_time(tmp_path):
+    first = {"data": [{"id": "1", "author_id": "1", "created_at": "2026-10-01T09:00:00.000Z", "text": "a"}]}
+    rest = {"data": [{"id": "2", "author_id": "1", "created_at": "2026-10-20T09:00:00.000Z", "text": "b"}]}
+    write_raw(tmp_path, "pedro_sanchez", "2026-10", [first])
+    write_raw(tmp_path, "pedro_sanchez", "2026-10_from-20261002T103857Z", [rest])
+    records = [
+        {"type": "month_complete", "actor_id": "pedro_sanchez", "month": "2026-10",
+         "file": "pedro_sanchez/2026-10.jsonl", "finished_at_utc": "2026-10-02T10:40:00+00:00"},
+        {"type": "month_complete", "actor_id": "pedro_sanchez", "month": "2026-10",
+         "file": "pedro_sanchez/2026-10_from-20261002T103857Z.jsonl",
+         "finished_at_utc": "2026-12-07T12:00:00+00:00"},
+    ]
+    (tmp_path / "manifest.jsonl").write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8"
+    )
+    accounts = [{"actor_id": "pedro_sanchez", "x_handle": "sanchezcastejon", "x_user_id": "1"}]
+    rows, _ = build.build_rows(tmp_path, accounts, {})
+    by_id = {row["post_id"]: row for row in rows}
+    assert by_id["1"]["retrieved_at_utc"] == "2026-10-02T10:40:00+00:00"
+    assert by_id["2"]["retrieved_at_utc"] == "2026-12-07T12:00:00+00:00"
+    assert by_id["2"]["raw_file"] == "pedro_sanchez/2026-10_from-20261002T103857Z.jsonl"
+
+
 def test_missing_referenced_text_is_counted(tmp_path):
     page = {
         "data": [
