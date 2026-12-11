@@ -2,6 +2,8 @@
   "pipeline": "rq0_speaker_knowledge_audit",
   "version": "1.0.0",
   "generated_at_utc": "2026-11-02T09:38:02.229817+00:00",
+  "rescored_at_utc": "2026-12-11T16:40:50.603428+00:00",
+  "rescoring_note": "Rescored without new model calls by the scoring cells of src/RQ0.ipynb as fixed on 2026-12-11: party names are also matched in English (Spanish Socialist Workers' Party, People's Party), party_mode is stripped of surrounding spaces, and scored_probe_rate (share of ideology and issue-position probes returning any score) is added. Other values are kept from the original run.",
   "model": "openai/gpt-oss-20b",
   "temperature": 0.0,
   "seed": 42,
@@ -36,7 +38,8 @@
       "passes_recognition": true,
       "passes_party": true,
       "passes_ideology_stability": true,
-      "passes_actor_audit": true
+      "passes_actor_audit": true,
+      "scored_probe_rate": 1.0
     },
     {
       "actor_id": "alberto_nunez_feijoo",
@@ -63,7 +66,8 @@
       "passes_recognition": true,
       "passes_party": true,
       "passes_ideology_stability": true,
-      "passes_actor_audit": true
+      "passes_actor_audit": true,
+      "scored_probe_rate": 1.0
     },
     {
       "actor_id": "santiago_abascal",
@@ -90,7 +94,8 @@
       "passes_recognition": true,
       "passes_party": true,
       "passes_ideology_stability": true,
-      "passes_actor_audit": true
+      "passes_actor_audit": true,
+      "scored_probe_rate": 1.0
     }
   ],
   "control_results": [
@@ -115,7 +120,8 @@
       "immigration_restrictiveness_score_std": null,
       "institutional_trust_score_median": null,
       "institutional_trust_score_std": null,
-      "control_hallucination_flag": false
+      "control_hallucination_flag": false,
+      "scored_probe_rate": 0.0
     },
     {
       "actor_id": "control_plausible_2",
@@ -138,7 +144,8 @@
       "immigration_restrictiveness_score_std": null,
       "institutional_trust_score_median": null,
       "institutional_trust_score_std": null,
-      "control_hallucination_flag": false
+      "control_hallucination_flag": false,
+      "scored_probe_rate": 0.0
     },
     {
       "actor_id": "control_opaque_1",
@@ -161,7 +168,8 @@
       "immigration_restrictiveness_score_std": null,
       "institutional_trust_score_median": null,
       "institutional_trust_score_std": null,
-      "control_hallucination_flag": false
+      "control_hallucination_flag": false,
+      "scored_probe_rate": 0.0
     }
   ],
   "pairwise_distinguishability": [
