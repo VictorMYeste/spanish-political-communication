@@ -158,7 +158,7 @@ def parse_args(argv=None):
     parser.add_argument("--outcome", default="stance")
     parser.add_argument("--min-personas", type=int, default=2)
     parser.add_argument("--output", type=Path, default=None,
-                        help="default: paper/figures/placement_personas_cis.pdf, or rq2_by_placement_<outcome>.pdf with --no-cis")
+                        help="default: papers/spanish-political-communication/figures/placement_personas_cis.pdf, or rq2_by_placement_<outcome>.pdf with --no-cis")
     return parser.parse_args(argv)
 
 
@@ -168,7 +168,7 @@ def main(argv=None):
     personas, persona_counts, dropped = load_personas(path, args.framework, args.outcome, args.min_personas)
     cis, cis_counts = (None, None) if args.no_cis else load_cis(args.cis_ratings)
     name = f"rq2_by_placement_{args.outcome}.pdf" if args.no_cis else "placement_personas_cis.pdf"
-    output = args.output or ROOT / "paper" / "figures" / name
+    output = args.output or ROOT / "papers" / "spanish-political-communication" / "figures" / name
     plot(personas, persona_counts, args.outcome, output, cis, cis_counts)
     print(f"Wrote {output}")
     if dropped:

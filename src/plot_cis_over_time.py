@@ -65,14 +65,14 @@ def parse_args(argv=None):
     parser.add_argument("--leader-a", default="alberto_nunez_feijoo")
     parser.add_argument("--leader-b", default="santiago_abascal")
     parser.add_argument("--output", type=Path, default=None,
-                        help="default: paper/figures/cis_<group>_<a>_minus_<b>_by_wave.pdf")
+                        help="default: papers/spanish-political-communication/figures/cis_<group>_<a>_minus_<b>_by_wave.pdf")
     return parser.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
     table = load(args.input, args.group, args.leader_a, args.leader_b)
-    output = args.output or ROOT / "paper" / "figures" / (
+    output = args.output or ROOT / "papers" / "spanish-political-communication" / "figures" / (
         f"cis_{args.group}_{args.leader_a}_minus_{args.leader_b}_by_wave.pdf")
     plot(table, args.group, args.leader_a, args.leader_b, output)
     print(f"Wrote {output}")
