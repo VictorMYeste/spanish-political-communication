@@ -165,10 +165,10 @@ def order(means: dict) -> str:
     return " > ".join(SHORT[leader] for leader in sorted(means, key=means.get, reverse=True))
 
 
-def load_persona_tables(rq2_dir: Path, frame: str, outcome: str):
+def load_persona_tables(rq2_dir: Path, frame: str, outcome: str, framework: str = "all"):
     def read(name):
         table = pd.read_csv(rq2_dir / f"rq2_{name}_{frame}.csv")
-        return table[(table.framework == "all") & (table.topic == "all") & (table.outcome == outcome)]
+        return table[(table.framework == framework) & (table.topic == "all") & (table.outcome == outcome)]
 
     return read("group_effects"), read("contrasts"), read("by_placement")
 
@@ -259,6 +259,8 @@ def parse_args(argv=None):
     parser.add_argument("--model", default="openai/gpt-oss-20b")
     parser.add_argument("--frame", default="spain")
     parser.add_argument("--outcome", default="stance")
+    parser.add_argument("--framework", choices=["all", "iw", "mft"], default="all",
+                        help="Personas to compare: both frameworks (default) or one; one adds its name to the files.")
     parser.add_argument("--rq2-dir", type=Path, default=ROOT / "data" / "rq2_ideological_congruence")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data" / "rq4_cis_comparison")
     return parser.parse_args(argv)
@@ -283,7 +285,8 @@ def main(argv=None) -> int:
 
     slug = safe_slug(args.model)
     persona_groups, persona_contrasts, persona_placement = load_persona_tables(
-        args.rq2_dir / slug, args.frame, args.outcome)
+        args.rq2_dir / slug, args.frame, args.outcome, args.framework)
+    suffix = args.frame if args.framework == "all" else f"{args.frame}_{args.framework}"
     orderings, pairs = compare(pooled, congruence, persona_groups, persona_contrasts, persona_placement, waves)
 
     out = args.output_dir
@@ -295,13 +298,13 @@ def main(argv=None) -> int:
         table.insert(0, "model", args.model)
         table.insert(1, "frame", args.frame)
         table.insert(2, "outcome", args.outcome)
-    orderings.to_csv(out / slug / f"rq4_orderings_{args.frame}.csv", index=False)
-    pairs.to_csv(out / slug / f"rq4_pairs_{args.frame}.csv", index=False)
+    orderings.to_csv(out / slug / f"rq4_orderings_{suffix}.csv", index=False)
+    pairs.to_csv(out / slug / f"rq4_pairs_{suffix}.csv", index=False)
 
     groups = orderings[orderings.level == "group"]
     within = pairs[pairs.kind == "within_group"]
     summary = {
-        "model": args.model, "frame": args.frame, "outcome": args.outcome,
+        "model": args.model, "frame": args.frame, "framework": args.framework, "outcome": args.outcome,
         "waves": [f"{w.study_id} ({w.year}-{int(w.month):02d})" for w in manifest.itertuples()],
         "respondents": {key: value["respondents"] for key, value in counts.items()},
         "respondents_analysed": int(sum(value["analysed"] for value in counts.values())),
@@ -318,7 +321,7 @@ def main(argv=None) -> int:
         "congruence_same_direction": f"{int(pairs[pairs.kind == 'left_minus_right'].same_direction.sum())} of "
                                      f"{len(pairs[pairs.kind == 'left_minus_right'])}",
     }
-    (out / slug / f"rq4_summary_{args.frame}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    (out / slug / f"rq4_summary_{suffix}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
 
     print(f"{len(manifest)} waves, {summary['respondents_analysed']:,} of {summary['respondents_total']:,} respondents "
           f"({summary['excluded_no_placement']:,} without a placement, "

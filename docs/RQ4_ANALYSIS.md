@@ -37,7 +37,7 @@ python src/collect_cis_microdata.py      # about 2 minutes; files already downlo
 python src/analyze_cis_comparison.py     # about 5 seconds
 ```
 
-`collect_cis_microdata.py` reads each study page on cis.es, takes the link to the data file ("Fichero datos") from the page's structured data, and keeps the zip and its SPSS file in `data/raw/cis_microdata/` with a `manifest.csv`. `analyze_cis_comparison.py` takes `--model`, `--frame` and `--outcome` to compare with other RQ2 outputs.
+`collect_cis_microdata.py` reads each study page on cis.es, takes the link to the data file ("Fichero datos") from the page's structured data, and keeps the zip and its SPSS file in `data/raw/cis_microdata/` with a `manifest.csv`. `analyze_cis_comparison.py` takes `--model`, `--frame` and `--outcome` to compare with other RQ2 outputs, and `--framework iw` or `mft` to compare the personas of one framework only (its name is added to the file names, e.g. `rq4_orderings_spain_mft.csv`). Llama needs it: its IW placements say almost nothing about the personas' values ([PERSONA_IDEOLOGY.md](PERSONA_IDEOLOGY.md)), so only its MFT groups are used.
 
 | Output, in `data/rq4_cis_comparison/` | Content |
 | --- | --- |

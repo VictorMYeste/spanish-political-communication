@@ -151,3 +151,30 @@ def test_main_compares_orders_and_directions(tmp_path, capsys):
     assert summary["respondents_analysed"] == 10 and summary["weight_columns"] == {"3577": "PESO_V2"}
     assert summary["pairs_same_direction"] == "8 of 9"
     assert "same in 2 of 2 waves" in capsys.readouterr().out
+
+
+def test_one_framework_is_read_and_named_in_the_files(tmp_path):
+    write_wave(tmp_path / "3571.sav")
+    pd.DataFrame({"study_id": ["3571"], "year": [2026], "month": [7], "sav_file": [str(tmp_path / "3571.sav")]}).to_csv(
+        tmp_path / "manifest.csv", index=False)
+    folder = tmp_path / "rq2" / SLUG
+    persona_tables(folder)
+    # MFT personas on the left reject Sánchez most, unlike both frameworks together.
+    path = folder / "rq2_group_effects_spain.csv"
+    both = pd.read_csv(path)
+    mft = both.assign(framework="mft")
+    mft.loc[(mft.group == "left") & (mft.leader == S), "estimate"] = -0.9
+    pd.concat([both, mft]).to_csv(path, index=False)
+    for name in ["rq2_contrasts_spain.csv", "rq2_by_placement_spain.csv"]:
+        table = pd.read_csv(folder / name)
+        pd.concat([table, table.assign(framework="mft")]).to_csv(folder / name, index=False)
+    out = tmp_path / "out"
+    base = ["--manifest", str(tmp_path / "manifest.csv"), "--rq2-dir", str(tmp_path / "rq2"), "--output-dir", str(out)]
+    assert rq4.main(base) == 0 and rq4.main(base + ["--framework", "mft"]) == 0
+
+    def left_order(name):
+        return pd.read_csv(out / SLUG / name).set_index(["level", "unit"]).loc[("group", "left"), "persona_order"]
+
+    assert left_order("rq4_orderings_spain.csv") == "S > F > A"
+    assert left_order("rq4_orderings_spain_mft.csv") == "F > A > S"
+    assert json.loads((out / SLUG / "rq4_summary_spain_mft.json").read_text())["framework"] == "mft"
