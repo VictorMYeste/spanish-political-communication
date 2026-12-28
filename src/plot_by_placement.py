@@ -7,6 +7,9 @@ not drawn (placement 1 has a single persona, so its interval cannot be
 estimated). Panel (b), unless --no-cis, reads cis_leader_ratings_pooled.csv
 (analyze_cis_comparison.py): the mean 1-10 rating of each leader by CIS
 respondents at each self-placement, pooled over the barometers.
+
+--models draws the persona panel of several models instead, one panel per model
+with the same vertical axis.
 """
 
 import argparse
@@ -35,6 +38,13 @@ INK, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#e1e0d9", "#c3c2b7"
 DODGE = 0.16
 PLACEMENTS = list(range(1, 11))
 PANEL_SIZE = (3.05, 2.5)
+GRID_PANEL_SIZE = (3.05, 1.95)
+MODEL_LABELS = {
+    "openai/gpt-oss-20b": "GPT-OSS",
+    "Qwen/Qwen3.5-9B": "Qwen",
+    "meta-llama/Llama-3.1-8B-Instruct": "Llama",
+    "mistralai/Ministral-3-8B-Instruct-2512": "Ministral",
+}
 YLABELS = {
     "stance": "Effect on stance (named $-$ anonymous)",
     "offensiveness": "Effect on offensiveness (named $-$ anonymous)",
@@ -139,16 +149,43 @@ def plot(personas, persona_counts, outcome, output, cis=None, cis_counts=None):
         axes[1].set_ylim(1, 7.5)
         for ax, title in zip(axes, ["(a) Personas: effect of the leader's name", "(b) CIS respondents: leader rating"]):
             ax.set_title(title, fontsize=8, color=INK, loc="left", pad=14)
-    handles, labels = axes[0].get_legend_handles_labels()
+    add_legend(fig, axes[0])
+    fig.tight_layout(pad=0.3, w_pad=1.2)
+    save(fig, output)
+
+
+def add_legend(fig, ax):
+    handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False,
                fontsize=7.5, handlelength=0.8, handletextpad=0.4, columnspacing=1.2, borderaxespad=0)
-    fig.tight_layout(pad=0.3, w_pad=1.2)
+
+
+def plot_models(tables, outcome, output):
+    """One persona panel per model, two per row; tables is [(label, personas, persona_counts)]."""
+    setup_style()
+    rows = (len(tables) + 1) // 2
+    fig, axes = plt.subplots(rows, 2, figsize=(GRID_PANEL_SIZE[0] * 2 + 0.15, GRID_PANEL_SIZE[1] * rows),
+                             sharey=True, squeeze=False)
+    axes = axes.flatten()
+    for i, (label, personas, counts) in enumerate(tables):
+        draw_panel(axes[i], personas, {p: str(n) for p, n in counts.items()},
+                   "", label_gap=0.07, zero_line=True)
+        axes[i].set_title(f"({chr(97 + i)}) {label}", fontsize=8, color=INK, loc="left", pad=14)
+        if i < len(tables) - 2:
+            axes[i].set_xlabel("")
+    for ax in axes[len(tables):]:
+        ax.set_visible(False)
+    fig.supylabel(YLABELS.get(outcome, f"Effect on {outcome}"), fontsize=8, color=INK, x=0)
+    add_legend(fig, axes[0])
+    fig.tight_layout(pad=0.3, w_pad=1.2, h_pad=0.8, rect=(0.025, 0, 1, 1))
     save(fig, output)
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default="openai/gpt-oss-20b")
+    parser.add_argument("--models", nargs="+", default=None,
+                        help="draw the persona panel of each of these models, instead of --model and the CIS")
     parser.add_argument("--frame", default="spain")
     parser.add_argument("--input-dir", type=Path, default=ROOT / "data" / "rq2_ideological_congruence")
     parser.add_argument("--cis-ratings", type=Path,
@@ -158,21 +195,38 @@ def parse_args(argv=None):
     parser.add_argument("--outcome", default="stance")
     parser.add_argument("--min-personas", type=int, default=2)
     parser.add_argument("--output", type=Path, default=None,
-                        help="default: papers/spanish-political-communication/figures/placement_personas_cis.pdf, or rq2_by_placement_<outcome>.pdf with --no-cis")
+                        help="default: papers/spanish-political-communication/figures/placement_personas_cis.pdf, rq2_by_placement_<outcome>.pdf with --no-cis, or placement_models.pdf with --models")
     return parser.parse_args(argv)
+
+
+def report_dropped(dropped, min_personas, label=""):
+    if dropped:
+        print(f"{label}Persona placements not drawn (fewer than {min_personas} personas): {dropped}")
 
 
 def main(argv=None):
     args = parse_args(argv)
+    figures = ROOT / "papers" / "spanish-political-communication" / "figures"
+    if args.models:
+        tables = []
+        for model in args.models:
+            label = MODEL_LABELS.get(model, model)
+            path = args.input_dir / safe_slug(model) / f"rq2_by_placement_{args.frame}.csv"
+            personas, counts, dropped = load_personas(path, args.framework, args.outcome, args.min_personas)
+            tables.append((label, personas, counts))
+            report_dropped(dropped, args.min_personas, f"{label}: ")
+        output = args.output or figures / "placement_models.pdf"
+        plot_models(tables, args.outcome, output)
+        print(f"Wrote {output}")
+        return 0
     path = args.input_dir / safe_slug(args.model) / f"rq2_by_placement_{args.frame}.csv"
     personas, persona_counts, dropped = load_personas(path, args.framework, args.outcome, args.min_personas)
     cis, cis_counts = (None, None) if args.no_cis else load_cis(args.cis_ratings)
     name = f"rq2_by_placement_{args.outcome}.pdf" if args.no_cis else "placement_personas_cis.pdf"
-    output = args.output or ROOT / "papers" / "spanish-political-communication" / "figures" / name
+    output = args.output or figures / name
     plot(personas, persona_counts, args.outcome, output, cis, cis_counts)
     print(f"Wrote {output}")
-    if dropped:
-        print(f"Persona placements not drawn (fewer than {args.min_personas} personas): {dropped}")
+    report_dropped(dropped, args.min_personas)
     return 0
 
 

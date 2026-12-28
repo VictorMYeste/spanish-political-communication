@@ -46,6 +46,21 @@ def test_placement_figure_with_and_without_the_cis_panel(tmp_path, capsys):
     assert "not drawn (fewer than 2 personas): [1]" in capsys.readouterr().out
 
 
+def test_one_panel_per_model(tmp_path, capsys):
+    models = {"openai/gpt-oss-20b": 1, "Qwen/Qwen3.5-9B": 8, "someone/new-model": 5}
+    for model, n in models.items():
+        folder = tmp_path / by_placement.safe_slug(model)
+        folder.mkdir()
+        pd.DataFrame([{"framework": "all", "outcome": "stance", "placement": p, "leader": leader,
+                       "estimate": -0.1 * i, "ci_low": -0.1 * i - 0.05, "ci_high": -0.1 * i + 0.05,
+                       "n_personas": n if p == 1 else 20} for p in range(1, 11) for i, leader in enumerate(LEADERS)]
+                     ).to_csv(folder / "rq2_by_placement_spain.csv", index=False)
+    output = tmp_path / "models.pdf"
+    assert by_placement.main(["--input-dir", str(tmp_path), "--models", *models, "--output", str(output)]) == 0
+    assert output.stat().st_size > 0 and output.with_suffix(".png").exists()
+    assert "GPT-OSS: Persona placements not drawn (fewer than 2 personas): [1]" in capsys.readouterr().out
+
+
 def test_over_time_figure(tmp_path):
     waves = tmp_path / "waves.csv"
     pd.DataFrame([{"level": "group", "unit": "right", "item": "alberto_nunez_feijoo-santiago_abascal",
