@@ -36,3 +36,13 @@ It takes about 20 seconds. `--model` selects another persona model's reactions a
 | `rq2_contrasts_<frame>.csv` | `within_group` and `left_minus_right` contrasts, with CI |
 | `rq2_by_placement_<frame>.csv` | Effect by placement 1–10 × leader |
 | `rq2_summary_<frame>.json` | Settings, dropped posts, pair counts, personas per group, personas left out |
+
+## Answers generated in different ways
+
+An answer that failed validation was asked again, and not always in the same way. Qwen and Llama had a few answers re-asked with a modified prompt (`recovery_method`). Ministral's bundles of ten posts were split into bundles of five and then into single posts when the output failed, nearly always for its length (`generation_stage`). An effect subtracts two answers, so a difference in how they were generated could add to it.
+
+```bash
+python src/check_generation_mode.py --model mistralai/Ministral-3-8B-Instruct-2512   # under a minute
+```
+
+It repeats the stance analysis on the persona–post pairs whose four answers were generated in the same way (`same_mode`) and on those whose four answers come from the first way (`first_mode`), and writes to `data/generation_mode/<model>/`: `mode_group_effects_<frame>.csv`, `mode_contrasts_<frame>.csv`, `mode_shifts_<frame>.csv` (mean effect by the modes of the two answers subtracted) and `mode_summary_<frame>.json`. These subsets are not random samples: which pairs share a mode depends on the persona, the posts and the answers.
