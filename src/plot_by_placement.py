@@ -58,6 +58,10 @@ def setup_style():
     })
 
 
+# The paper is in American English; the group keys in the data are not.
+GROUP_LABELS = {"left": "Left", "centre": "Center", "right": "Right"}
+
+
 def load_personas(path, framework, outcome, min_personas):
     table = pd.read_csv(path)
     table = table[(table.framework == framework) & (table.outcome == outcome)]
@@ -111,7 +115,7 @@ def draw_panel(ax, table, count_labels, ylabel, label_gap, zero_line):
     for values in list(GROUPS.values())[1:]:
         ax.axvline(values.start - 0.5, color=AXIS, lw=0.7, ls=(0, (2, 2)), zorder=1)
     for name, values in GROUPS.items():
-        ax.text((values.start + values.stop - 1) / 2, 1.01, name.capitalize(), transform=ax.get_xaxis_transform(),
+        ax.text((values.start + values.stop - 1) / 2, 1.01, GROUP_LABELS[name], transform=ax.get_xaxis_transform(),
                 ha="center", va="bottom", color=MUTED, fontsize=7.5)
 
     ax.set_xticks(PLACEMENTS)
