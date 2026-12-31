@@ -24,7 +24,8 @@ def write_inputs(tmp_path, stages):
                 rows.append({"framework": "iw", "topic": "corruption", "persona_id": persona, "message_id": post,
                              "speaker_condition": condition, "persona_sha256": persona,
                              "stance": ["reject", "neutral", "support"][stance + 1], "agreement": 3, "legitimacy": 3,
-                             "offensiveness": 3, "endorsement": 3, "generation_stage": stage})
+                             "offensiveness": 3, "endorsement": 3, "generation_stage": stage,
+                             "generation_task_id": f"{persona}-{condition}-{stage}"})
     # Shuffled, so that a result that depends on the order of the rows would fail.
     for condition, part in pd.DataFrame(rows).sample(frac=1, random_state=1).groupby("speaker_condition"):
         folder = tmp_path / "reactions" / "run" / SLUG / "iw" / "corruption" / condition
@@ -36,8 +37,11 @@ def write_inputs(tmp_path, stages):
         tmp_path / "ideology" / SLUG / "iw_spain.csv", index=False)
     pd.DataFrame({"message_id": ["m1", "m2"], "keep_for_prompt": ["True", "True"]}).to_csv(
         tmp_path / "stimuli.csv", index=False)
+    pd.DataFrame({"message_id": ["m1", "m2"], "actor_id": ["pedro_sanchez", "santiago_abascal"]}).to_csv(
+        tmp_path / "checks.csv", index=False)
     return ["--model", "org/model", "--reactions-dir", str(tmp_path / "reactions"), "--ideology-dir",
-            str(tmp_path / "ideology"), "--stimuli", str(tmp_path / "stimuli.csv"), "--output-dir", str(tmp_path / "out")]
+            str(tmp_path / "ideology"), "--stimuli", str(tmp_path / "stimuli.csv"), "--checks",
+            str(tmp_path / "checks.csv"), "--output-dir", str(tmp_path / "out")]
 
 
 def test_answers_kept_from_a_failed_bundle_are_standard():
@@ -57,3 +61,12 @@ def test_subsets_keep_only_pairs_generated_in_one_way(tmp_path):
     shifts = pd.read_csv(out / "mode_shifts_spain.csv").set_index(["mode_anonymous", "mode_attributed", "leader"])
     assert shifts.loc[("B10", "B5", "pedro_sanchez"), "estimate"] == 1  # the left persona's answer, not another's
     assert shifts.loc[("B1", "B1", "pedro_sanchez"), "estimate"] == -1
+
+
+def test_shares_by_condition_and_bundles(tmp_path):
+    assert modes.main(write_inputs(tmp_path, {("L", "m1", "pedro_sanchez"): "B5"})) == 0
+    summary = json.loads((tmp_path / "out" / SLUG / "mode_summary_spain.json").read_text())
+    assert summary["share_by_condition"]["anonymous"] == {"B10": 1.0}
+    assert summary["share_by_condition"]["pedro_sanchez"] == {"B10": 0.75, "B5": 0.25}
+    # Seven bundles hold both posts, by two leaders; the one that lost a post to B5 holds only one.
+    assert summary["bundles"] == {"bundles": 8, "different_bundles": 2, "share_mixing_authors": 7 / 8}

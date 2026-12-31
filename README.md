@@ -50,7 +50,8 @@ src/      X corpus             check_x_access.py, collect_x.py, build_x_tables.p
           knowledge audit      RQ0.ipynb (summaries in docs/rq0/)
           persona ideology     elicit_persona_ideology.py, describe_persona_values.py
           RQ1 and RQ3          RQ1_RQ3.ipynb, describe_absolute_levels.py
-          RQ2                  analyze_ideological_congruence.py, check_generation_mode.py
+          RQ2                  analyze_ideological_congruence.py, check_generation_mode.py,
+                               check_post_mix.py
           RQ4                  analyze_cis_comparison.py
           figures              plot_by_placement.py, plot_cis_over_time.py
           shareable labels     export_release.py
