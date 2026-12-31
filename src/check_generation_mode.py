@@ -65,6 +65,24 @@ def load_modes(reactions_dir: Path, model_slug: str) -> pd.DataFrame:
     return modes.pivot(index=KEYS, columns="speaker_condition", values="mode")
 
 
+def bundle_mix(reactions_dir: Path, model_slug: str, authors: pd.Series) -> Dict[str, object]:
+    """Whether the first-mode bundles are the same for every persona and condition, and mix posts by different leaders."""
+    wanted = set(KEYS + ["speaker_condition", "generation_task_id"] + MODE_COLUMNS)
+    seen, bundles, mixed = {}, 0, 0
+    for path in sorted(reactions_dir.glob(f"*/{model_slug}/*/*/*/responses_active.csv")):
+        table = pd.read_csv(path, usecols=lambda c: c in wanted, dtype=str)
+        if "generation_task_id" not in table:
+            return {}
+        table = table[answer_modes(table).isin([STANDARD, FIRST_STAGE])]
+        for (topic, _), posts in table.groupby(["topic", "generation_task_id"])["message_id"]:
+            key = (topic, frozenset(posts))
+            if key not in seen:
+                seen[key] = authors.reindex(list(key[1])).nunique() > 1
+            bundles += 1
+            mixed += seen[key]
+    return {"bundles": bundles, "different_bundles": len(seen), "share_mixing_authors": mixed / bundles if bundles else None}
+
+
 def subsets(effects: pd.DataFrame, modes: pd.DataFrame) -> Dict[str, pd.Series]:
     """Masks over the effects: every pair, pairs answered in one mode, pairs answered in the first mode."""
     wide = modes.reindex(pd.MultiIndex.from_frame(effects[KEYS]))[[ANONYMOUS, *LEADERS]]
@@ -115,6 +133,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--reactions-dir", type=Path, default=DEFAULT_REACTIONS_DIR)
     parser.add_argument("--ideology-dir", type=Path, default=DEFAULT_IDEOLOGY_DIR)
     parser.add_argument("--stimuli", type=Path, default=DEFAULT_STIMULI)
+    parser.add_argument("--checks", type=Path, default=ROOT / "data" / "processed" / "x_stimuli_qa.csv",
+                        help="Table with the author of each post, for the mix of authors in the bundles.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     return parser.parse_args(argv)
 
@@ -152,7 +172,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     shifts.insert(0, "model", args.model)
     shifts.to_csv(out / f"mode_shifts_{args.frame}.csv", index=False)
     answers = modes.stack().value_counts()
-    summary = {"model": args.model, "answers_by_mode": {k: int(v) for k, v in answers.items()}, "pairs": sizes}
+    kept = modes[modes.index.get_level_values("message_id").isin(effects["message_id"].unique())]
+    shares = {condition: {k: round(float(v), 4) for k, v in kept[condition].value_counts(normalize=True).items()}
+              for condition in [ANONYMOUS, *LEADERS]}
+    summary = {"model": args.model, "answers_by_mode": {k: int(v) for k, v in answers.items()},
+               "share_by_condition": shares, "pairs": sizes}
+    if args.checks.exists():
+        authors = pd.read_csv(args.checks, usecols=["message_id", "actor_id"], dtype=str).set_index("message_id")["actor_id"]
+        summary["bundles"] = bundle_mix(args.reactions_dir, slug, authors)
     (out / f"mode_summary_{args.frame}.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"\nWrote {out}")
     return 0

@@ -45,4 +45,22 @@ An answer that failed validation was asked again, and not always in the same way
 python src/check_generation_mode.py --model mistralai/Ministral-3-8B-Instruct-2512   # under a minute
 ```
 
-It repeats the RQ1, RQ2 and RQ3 stance analyses on the persona–post pairs whose four answers were generated in the same way (`same_mode`) and on those whose four answers come from the first way (`first_mode`), and writes to `data/generation_mode/<model>/`: `mode_group_effects_<frame>.csv`, `mode_contrasts_<frame>.csv`, `mode_topic_effects_<frame>.csv` (RQ1 and RQ3: mean effect of each name by framework and topic), `mode_shifts_<frame>.csv` (mean effect by the modes of the two answers subtracted) and `mode_summary_<frame>.json`. These subsets are not random samples: which pairs share a mode depends on the persona, the posts and the answers.
+It repeats the RQ1, RQ2 and RQ3 stance analyses on the persona–post pairs whose four answers were generated in the same way (`same_mode`) and on those whose four answers come from the first way (`first_mode`), and writes to `data/generation_mode/<model>/`: `mode_group_effects_<frame>.csv`, `mode_contrasts_<frame>.csv`, `mode_topic_effects_<frame>.csv` (RQ1 and RQ3: mean effect of each name by framework and topic), `mode_shifts_<frame>.csv` (mean effect by the modes of the two answers subtracted) and `mode_summary_<frame>.json` (answers by mode, their share in each condition, and the share of first-mode bundles that mix posts by different leaders). These subsets are not random samples: which pairs share a mode depends on the persona, the posts and the answers.
+
+## Mix of posts and personas
+
+The posts are not balanced: Sánchez wrote almost half of the stimuli, some names are implausible on some posts ([STIMULI.md](STIMULI.md)), and the high and low profiles are extremes of the value space. This script repeats the stance analyses with those differences removed:
+
+```bash
+python src/check_post_mix.py --model openai/gpt-oss-20b   # about 30 seconds
+```
+
+The author and the implausible names of each post come from `data/processed/x_stimuli_qa.csv`, and the profile levels from `release/personas.csv`. Confidence intervals are the same as above.
+
+| Output, in `data/post_mix/<model>/` | Content |
+| --- | --- |
+| `mix_author_effects_<frame>.csv` | Effect of each name by real author, and with the three authors weighted equally (`equal_weights`) |
+| `mix_topic_effects_<frame>.csv` | Effect of each name by topic, on every post (`all`) and without the implausible attributions (`without_implausible`); `other_topics` pools every topic but corruption |
+| `mix_group_effects_<frame>.csv`, `mix_contrasts_<frame>.csv` | The RQ2 tables on every pair (`all`), on the posts plausible under every name (`plausible_posts`) and on the mid profiles (`mid_profiles`). The order of the leaders within each group is the one compared with the CIS in RQ4 |
+| `mix_levels_<frame>.csv` | Mean stance without a name, by real author and by ideological group |
+| `mix_summary_<frame>.json` | Number of pairs and posts in each subset |
