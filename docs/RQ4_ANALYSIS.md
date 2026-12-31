@@ -1,6 +1,6 @@
 # RQ4 analysis: comparison with CIS
 
-> Do the relative preferences for Sánchez, Feijóo and Abascal among left-, centre- and right-leaning synthetic personas resemble the relative leader evaluations found among the corresponding ideological groups in CIS data? ([PROPOSAL.md](PROPOSAL.md), section 3)
+> Do the relative preferences for Sánchez, Feijóo and Abascal among left-, centre- and right-leaning synthetic personas resemble the relative leader evaluations found among the corresponding ideological groups in CIS data?
 
 Code: `src/collect_cis_microdata.py` downloads the CIS microdata, `src/analyze_cis_comparison.py` compares them with the personas. The persona side is the output of the RQ2 analysis ([RQ2_ANALYSIS.md](RQ2_ANALYSIS.md)), so that must be run first.
 

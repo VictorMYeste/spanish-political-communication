@@ -12,8 +12,8 @@ were asked again in another way, so the two may differ in more than the name:
   length) were split into bundles of five and then into single posts
   (generation_stage B10, B5, B1), with the same prompt otherwise.
 
-This script labels every answer with its mode and repeats the RQ2 stance
-analysis on the persona-post pairs whose four answers share a mode
+This script labels every answer with its mode and repeats the RQ1, RQ2 and RQ3
+stance analyses on the persona-post pairs whose four answers share a mode
 (same_mode) and on those whose four answers come from the first mode
 (first_mode). It also reports the mean effect by the modes of the two answers
 subtracted, which shows whether a change of mode moves the stance.
@@ -28,11 +28,12 @@ import json
 from pathlib import Path
 from typing import Dict, Optional, Sequence
 
+import numpy as np
 import pandas as pd
 
 from analyze_ideological_congruence import (
     ANONYMOUS, DEFAULT_IDEOLOGY_DIR, DEFAULT_REACTIONS_DIR, DEFAULT_STIMULI, KEYS, LEADERS, ROOT,
-    analyse, build_effects, load_kept_messages, load_placements, load_reactions, print_main, safe_slug,
+    analyse, build_effects, cell_covariances, cluster_codes, combine, load_kept_messages, load_placements, load_reactions, print_main, safe_slug, unit,
 )
 
 DEFAULT_OUTPUT_DIR = ROOT / "data" / "generation_mode"
@@ -87,6 +88,26 @@ def shift_by_mode(effects: pd.DataFrame, modes: pd.DataFrame) -> pd.DataFrame:
             .agg(estimate="mean", n_pairs="size").reset_index())
 
 
+def effects_by_topic(effects: pd.DataFrame) -> pd.DataFrame:
+    """Mean stance effect of each name, by framework and topic (RQ1 and RQ3), with the same clustered CIs."""
+    rows = []
+    for framework in ["all", *sorted(effects["framework"].unique())]:
+        for topic in ["all", *sorted(effects["topic"].unique())]:
+            mask = np.ones(len(effects), dtype=bool)
+            if framework != "all":
+                mask &= (effects["framework"] == framework).to_numpy()
+            if topic != "all":
+                mask &= (effects["topic"] == topic).to_numpy()
+            sub = effects[mask].reset_index(drop=True)
+            cells = sub["leader"].map({leader: i for i, leader in enumerate(LEADERS)}).to_numpy()
+            means, sizes, covs = cell_covariances(
+                sub["stance"].to_numpy(dtype=float), cells, len(LEADERS), cluster_codes(sub))
+            for i, leader in enumerate(LEADERS):
+                rows.append({"framework": framework, "topic": topic, "leader": leader,
+                             **combine(unit(len(LEADERS), i), means, covs), "n_pairs": int(sizes[i])})
+    return pd.DataFrame(rows)
+
+
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", default="openai/gpt-oss-20b")
@@ -107,13 +128,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     del reactions
     modes = load_modes(args.reactions_dir, slug)
 
-    tables, sizes = {"group_effects": [], "contrasts": []}, {}
+    tables, sizes = {"group_effects": [], "contrasts": [], "topic_effects": []}, {}
     for name, mask in subsets(effects, modes).items():
         sizes[name] = int(mask.sum() / len(LEADERS))
         print(f"\n== {name}: {sizes[name]} persona-post pairs ({sizes[name] / (len(effects) / len(LEADERS)):.1%})")
         if not mask.any():
             continue
-        results = analyse(effects[mask].reset_index(drop=True), ["stance"])
+        subset = effects[mask].reset_index(drop=True)
+        results = analyse(subset, ["stance"])
+        results["topic_effects"] = effects_by_topic(subset)
         print_main(results)
         for key in tables:
             tables[key].append(results[key].assign(subset=name))

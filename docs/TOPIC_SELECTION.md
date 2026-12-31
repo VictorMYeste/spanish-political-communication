@@ -24,7 +24,7 @@ No topic is added outside the rule. If a topic proposed by the team is not selec
 | Window | 2022-04 to 2026-10 | The same window as the X corpus, so salience and posts refer to the same period. |
 | Aggregation across barometers | Mean | Every month weighs the same, as the posts are spread over the whole window. The peak month is reported for context but not used. |
 | Aggregation within a topic | Sum of its categories | Without microdata the share of respondents naming any category of a topic cannot be computed exactly. The sum is an upper bound, because one respondent can name two categories of the same topic. Merges are therefore kept few and close. |
-| k | 5 | The previous paper used five issue domains. Each extra topic needs its own keywords and thins the posts per topic, and some leader × topic cells are already small. |
+| k | 5 | Greco et al. (2026) used five issue domains. Each extra topic needs its own keywords and thins the posts per topic, and some leader × topic cells are already small. |
 | Minimum posts | 10 original posts per leader | Each post is judged under all three attributed names, so a thin cell does not affect the attribution comparison; it only limits estimates by real author. Ten is a floor that still gives a per-leader mean. This value was set after a draft count had shown 16 posts for Abascal on household costs, so it is stated here openly. |
 
 ## Exclusions
@@ -37,7 +37,7 @@ No topic is added outside the rule. If a topic proposed by the team is not selec
 
 ## Mapping
 
-The merged topics follow the candidate topics of `docs/PROPOSAL.md` §7, so that a CIS category and an X post on the same issue end up in the same topic.
+The merged topics follow the candidate topics of the study design, so that a CIS category and an X post on the same issue end up in the same topic.
 
 | Topic | CIS categories merged |
 | --- | --- |
@@ -140,7 +140,7 @@ Step 5 of the rule assigns the X posts to the five selected topics and keeps a t
 
 ### Keyword registry
 
-The registry is `config/x_topic_keywords.json`, applied by `src/assign_x_topics.py`, as in the previous paper:
+The registry is `config/x_topic_keywords.json`, applied by `src/assign_x_topics.py`, as in Greco et al. (2026):
 
 * Spanish patterns per topic, chosen for precision over recall: a term must name the issue, not a mood or a party. Ambiguous words are left out, for example bare "fronteras" (also "abroad"), "precio" (often a metaphor), "mafia" (an insult) and "imputado" (judicial, not a corruption crime).
 * Text is matched after removing URLs and accents. A few phrases are removed first because they contain a topic word with another meaning ("cordón sanitario", "inquilino de la Moncloa", homes damaged or evacuated in floods and fires). Verb forms that only differ from a keyword by the accent ("paró", "empleó") are removed before the accents are.

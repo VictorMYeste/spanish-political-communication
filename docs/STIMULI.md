@@ -1,6 +1,6 @@
 # Preparing the X stimuli
 
-Steps 3 (quality filters), 6 (anonymization) and 8 (cross-attribution check) of [PROPOSAL.md](PROPOSAL.md), section 6. Rules: `config/x_stimulus_filters.json`. Code: `src/prepare_x_stimuli.py`.
+Quality filters, anonymization and cross-attribution check of the X stimuli. Rules: `config/x_stimulus_filters.json`. Code: `src/prepare_x_stimuli.py`.
 
 ```bash
 python src/build_x_tables.py      # x_stimuli.csv with original posts only
@@ -15,16 +15,16 @@ python src/prepare_x_stimuli.py   # cleans and anonymizes text_anon, writes x_st
 
 ## Quality filters
 
-The text is cleaned first: HTML entities decoded, URLs removed, whitespace collapsed. The thresholds are those of the previous paper (filter spec 1.2.0), counted on the cleaned text:
+The text is cleaned first: HTML entities decoded, URLs removed, whitespace collapsed. The thresholds are those of Greco et al. (2026) (filter spec 1.2.0), counted on the cleaned text:
 
 * `too_short`: fewer than 40 characters.
 * `too_few_words`: fewer than 7 words.
 
-Two rules of the previous paper are not used. Its list of exact low-information texts ("thank you", "so true"…) is not needed, because such texts are already below 7 words. Its truncation flag ("...") does not apply: the X API returns the full text, including long posts, and in Spanish the ellipsis is usually stylistic (154 posts).
+Two rules of Greco et al. (2026) are not used. Their list of exact low-information texts ("thank you", "so true"…) is not needed, because such texts are already below 7 words. Their truncation flag ("...") does not apply: the X API returns the full text, including long posts, and in Spanish the ellipsis is usually stylistic (154 posts).
 
 ## Anonymization
 
-As in the previous paper, only the leaders and their parties are replaced, and the same text is shown in all four conditions:
+As in Greco et al. (2026), only the leaders and their parties are replaced, and the same text is shown in all four conditions:
 
 | Placeholder | Replaces |
 | --- | --- |
@@ -35,7 +35,7 @@ As in the previous paper, only the leaders and their parties are replaced, and t
 
 Other politicians' names stay (Ábalos, Ayuso, Puigdemont, Trump): replacing them would empty many posts, especially on corruption, and the plausibility check covers the cases in which they give the author away. Bare first names stay too, because "Pedro" is mostly someone else (Pedro Rollán, Pedro Solbes). Hashtags about content, places and dates stay (#DANA, #COP28, #Badajoz, #23J), as do party-adjective words like "socialistas".
 
-Two checks follow, with the previous paper's thresholds:
+Two checks follow, with the thresholds of Greco et al. (2026):
 
 * `identity_leak`: a leader's or party's name is still there, for example a misspelling or a missing space ("golpe deSánchez").
 * `anonymization_degraded`: after anonymization, fewer than 40 characters, fewer than 7 words not counting placeholders, or more than 3 placeholders in 80 characters or less.
@@ -92,19 +92,21 @@ Read by Claude on random samples, not a formal annotation:
 
 The markers are a lower bound. The government–opposition position is part of most posts: the head of government announces policy, and the opposition criticises it.
 
-### What it means for the design [open]
+### What it means for the design
 
-Filtering on the markers is not an option. It would leave 7 Abascal posts on household costs (below the minimum of 10), 26 and 23 Feijóo and Abascal posts on corruption, and it would still keep many implausible posts. The options are:
+Decision: the design stays fully crossed with every post, and the effect is reported separately for true, plausible and implausible attributions, using the flags.
 
-1. **Plausibility check (preferred by Víctor, pending Candida's confirmation).** For each selected post and each leader, ask the model whether that leader could plausibly have written it. That is three short calls per post. It works as a manipulation check: the main analysis keeps all posts, and a robustness analysis keeps only the plausible post–leader pairs. The marker flags stay as a transparent lower bound.
+Filtering on the markers is not an option. It would leave 7 Abascal posts on household costs (below the minimum of 10), 26 and 23 Feijóo and Abascal posts on corruption, and it would still keep many implausible posts. The options considered were:
+
+1. **Plausibility check.** For each selected post and each leader, ask the model whether that leader could plausibly have written it. That is three short calls per post. It works as a manipulation check: the main analysis keeps all posts, and a robustness analysis keeps only the plausible post–leader pairs. The marker flags stay as a transparent lower bound.
 2. **Only plausible attributions.** Show each post only under the leaders who could have written it. The design is then no longer fully crossed: posts by Sánchez that speak for the Government would only be shown anonymously and under his name.
 3. **Flags as a covariate.** Keep the fully crossed design and use the marker flag in the models. Cheapest, but the flag misses many posts.
 
-The leakage probe of PROPOSAL.md (asking the model who wrote the anonymous version) measures something different: it also identifies authors through ideology ("deportaciones ya" points to Abascal), which is part of the message, not an implausible attribution.
+A leakage probe (asking the model who wrote the anonymous version) measures something different: it also identifies authors through ideology ("deportaciones ya" points to Abascal), which is part of the message, not an implausible attribution.
 
 ## Selection
 
-The stimuli are all the posts on the four topics that pass every check: 1,075 posts, with no sampling. The previous paper did the same: its prompt pool kept every post on its topics and left out posts without a topic or with several. `other` and `review_needed` are left out here too. There is no moral-relevance filter (step 4): ME2-BERT does not support Spanish.
+The stimuli are all the posts on the four topics that pass every check: 1,075 posts, with no sampling. Greco et al. (2026) did the same: their prompt pool kept every post on its topics and left out posts without a topic or with several. `other` and `review_needed` are left out here too. There is no moral-relevance filter: ME2-BERT does not support Spanish.
 
 | Topic | Feijóo | Sánchez | Abascal | Total |
 | --- | ---: | ---: | ---: | ---: |

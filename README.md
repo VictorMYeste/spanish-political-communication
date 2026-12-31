@@ -2,40 +2,28 @@
 
 Persona-conditioned moral and cultural reception of political messages by the leaders of the main Spanish national parties.
 
-Status: study design agreed on 7 October 2026; corpus preparation for the first paper.
+Status: code, configuration and shareable labels of the first paper.
 
 ## Overview
 
-This project extends our previous study on Trump's posts (Findings of EMNLP 2026; [code](https://github.com/VictorMYeste/trump-moral-audiences-pipeline)) to three Spanish party leaders in the XV Legislature:
+This project extends the study of Trump's posts by Greco et al. (2026) to three Spanish party leaders in the XV Legislature:
 
 * Pedro Sánchez (PSOE)
 * Alberto Núñez Feijóo (PP)
 * Santiago Abascal (VOX)
 
-The first paper asks whether the speaker's name changes how the same message is judged. Synthetic personas from a culturally grounded persona pool, with Inglehart–Welzel cultural values and Moral Foundations profiles, judge each X post in four conditions: without an author, and attributed to Sánchez, Feijóo or Abascal. The message stays the same; only the name changes. Personas return the same structured judgments as in the previous study: stance, agreement, legitimacy, offensiveness and endorsement.
+The first paper asks whether the speaker's name changes how the same message is judged. Synthetic personas from a culturally grounded persona pool, with Inglehart–Welzel cultural values and Moral Foundations profiles, judge each X post in four conditions: without an author, and attributed to Sánchez, Feijóo or Abascal. The message stays the same; only the name changes. Personas return the same structured judgments as in Greco et al. (2026): stance, agreement, legitimacy, offensiveness and endorsement.
 
 Before seeing any post, each persona answers the 1–10 left–right self-placement question of the Centro de Investigaciones Sociológicas (CIS). This elicited ideological self-placement is the model's interpretation of the persona, not ground truth. It is used only to form left, centre and right groups and is never shown to the persona when it judges messages. The relative preferences for the three leaders in each group are then compared with those of the corresponding ideological groups in CIS surveys.
 
-The first paper uses X posts only. Parliamentary interventions and interviews are left for a follow-up paper. The general election is scheduled for 29 November 2026.
-
-The full study design and open decisions are in [docs/PROPOSAL.md](docs/PROPOSAL.md).
+The experiment runs on four open-weight models: gpt-oss-20b, Qwen3.5-9B, Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512. The first paper uses X posts only. Parliamentary interventions and interviews are left for a follow-up paper.
 
 ## Research questions
-
-Core of the first paper:
 
 * **RQ1, speaker attribution.** How does attributing the same message to Sánchez, Feijóo or Abascal, rather than presenting it anonymously, change its evaluation by synthetic personas?
 * **RQ2, ideological congruence.** Does the speaker-attribution effect depend on the persona's elicited ideological self-placement? Do personas respond more positively when the attributed speaker is ideologically closer to them?
 * **RQ3, topics.** Does the size or direction of the speaker-attribution effect vary across salient political topics, such as immigration, housing and the cost of living?
 * **RQ4, comparison with CIS.** Do the relative preferences for the three leaders among left-, centre- and right-leaning personas resemble those of the corresponding ideological groups in CIS data? The comparison concerns the ordering and direction of the preferences, not the scores.
-
-If time allows, otherwise in a follow-up paper:
-
-* **RQ5, electoral context.** Do the leaders' communication and its reception change between normal, pre-election, campaign and post-election periods? Is the effect of the speaker's name stronger during campaigns?
-
-Held in reserve, in case reviewers ask for it:
-
-* **RQ6, robustness across models.** Are the speaker-attribution, ideological-congruence and topic effects consistent across different LLMs?
 
 ## Sources
 
@@ -56,12 +44,21 @@ config/   politicians.json      actor registry shared by all sources
           x_collection.json     X collection window, query and fields
           moncloa_source.json   La Moncloa archive (follow-up paper)
           pp_media_source.json  PP media and documents (follow-up paper)
-src/      check_x_access.py, collect_x.py, build_x_tables.py
-          collect_congreso.py, extract_congreso_text.py
-          collect_moncloa.py, extract_moncloa_text.py
-          collect_pp_media.py, extract_pp_documents.py
+src/      X corpus             check_x_access.py, collect_x.py, build_x_tables.py,
+                               assign_x_topics.py, prepare_x_stimuli.py, sample_x_stimuli.py
+          CIS                  collect_cis_problems.py, select_cis_topics.py, collect_cis_microdata.py
+          knowledge audit      RQ0.ipynb (summaries in docs/rq0/)
+          persona ideology     elicit_persona_ideology.py, describe_persona_values.py
+          RQ1 and RQ3          RQ1_RQ3.ipynb, describe_absolute_levels.py
+          RQ2                  analyze_ideological_congruence.py, check_generation_mode.py
+          RQ4                  analyze_cis_comparison.py
+          figures              plot_by_placement.py, plot_cis_over_time.py
+          shareable labels     export_release.py
+          follow-up paper      collect_congreso.py, collect_moncloa.py, collect_pp_media.py, extract_*.py
+release/  posts.csv            post IDs with author, topic, quality checks and role markers
+          personas.csv         persona IDs with topic, profile level and left-right self-placement by model
 tests/    pytest tests, no network access
-docs/     proposal, data dictionary and per-source documentation
+docs/     data dictionary and per-source documentation
 data/     generated locally and never committed (raw/, processed/, cache/)
 ```
 
@@ -137,7 +134,7 @@ Recheck the official Congreso source and reuse conditions at collection time:
 
 ## Data handling and ethics
 
-* The repository contains code, configuration and documentation only. Collected data, caches and credentials are never committed.
+* The repository contains code, configuration, documentation and, in `release/`, post and persona identifiers with derived labels. Collected data, post text, caches and credentials are never committed.
 * Each source produces an internal table with full provenance and a stimuli table for the persona experiments. Stimuli are pseudonymised, not anonymous, because the original text remains searchable.
 * X data is collected only through the official API. Only post IDs and derived labels may be shared.
 * Congreso and La Moncloa material is used under the reuse conditions of each source. Interview material is processed for research and not redistributed.
@@ -148,7 +145,7 @@ Recheck the official Congreso source and reuse conditions at collection time:
 ## Contributing
 
 * Create one branch per task from an up-to-date `main`. When it is ready, merge it into `main` with a merge commit (`git merge --no-ff`) and push `main`. Pull requests and reviews are not required.
-* Keep changes to shared files (`README.md`, `.gitignore`, `requirements.txt`, `config/politicians.json`, `docs/PROPOSAL.md`, `docs/DATA_DICTIONARY.md`) small and in separate commits.
+* Keep changes to shared files (`README.md`, `.gitignore`, `requirements.txt`, `config/politicians.json`, `docs/DATA_DICTIONARY.md`) small and in separate commits.
 * Run `python -m pytest` before pushing to `main`.
 
 ## Citation
@@ -160,7 +157,7 @@ If you use this code, please cite the preprint:
 ```bibtex
 @misc{yeste-etal-2026-sanchez,
   title         = {S{\'a}nchez, Feij{\'o}o, or Abascal? Speaker Attribution and Ideological Congruence in {LLM} Personas Reading Posts on {X} of the Leaders of the Three Main Parties of the 29{N} General Election in {Spain}},
-  author        = {Yeste, V{\'i}ctor and Greco, Candida Maria and Rosso, Paolo and Tagarelli, Andrea},
+  author        = {Yeste, Víctor and Greco, Candida Maria and Rosso, Paolo and Tagarelli, Andrea},
   year          = {2026},
   eprint        = {2611.29765},
   archivePrefix = {arXiv},
@@ -169,10 +166,4 @@ If you use this code, please cite the preprint:
 }
 ```
 
-The study it extends:
-
-> Candida Maria Greco, Víctor Yeste, Andrea Tagarelli, and Paolo Rosso. 2026. "My own morality, my own mind": Persona-Conditioned Moral and Cultural Reception on Trump Messages. In *Findings of the Association for Computational Linguistics: EMNLP 2026*.
-
-## License
-
-The code and documentation in this repository are released under the [Apache License 2.0](LICENSE). Source data are not included and remain subject to their own terms.
+The study it extends, Greco et al. (2026), is "My own morality, my own mind": Persona-Conditioned Moral and Cultural Reception on Trump Messages, in *Findings of the Association for Computational Linguistics: EMNLP 2026*.

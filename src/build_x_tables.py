@@ -9,7 +9,7 @@ with the Congreso pipeline.
 The text of referenced posts (the quoted or replied-to post) is kept in the
 internal table so that short posts can be interpreted in context. The stimuli
 table holds original posts only: quotes and replies depend on another author's
-text, so they stay in the internal table (docs/PROPOSAL.md, section 6).
+text, so they stay in the internal table.
 """
 
 from __future__ import annotations

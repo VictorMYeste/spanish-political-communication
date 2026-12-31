@@ -1,6 +1,6 @@
 # Persona ideology
 
-The elicited ideological self-placement of [PROPOSAL.md](PROPOSAL.md), section 8, used to form the left, centre and right groups of RQ2 and RQ4. Code: `src/elicit_persona_ideology.py`.
+The elicited ideological self-placement, used to form the left, centre and right groups of RQ2 and RQ4. Code: `src/elicit_persona_ideology.py`.
 
 Every persona of the reaction runs answers the CIS left–right question once, in a call of its own with no post in it. The answer is the model's reading of the persona, not ground truth, and it is never shown to the persona when it judges posts. Since each call starts with no memory, it does not matter that the question is asked after the reactions.
 
