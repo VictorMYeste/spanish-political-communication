@@ -49,18 +49,18 @@ It repeats the RQ1, RQ2 and RQ3 stance analyses on the persona–post pairs whos
 
 ## Mix of posts and personas
 
-The posts are not balanced: Sánchez wrote almost half of the stimuli, some names are implausible on some posts ([STIMULI.md](STIMULI.md)), and the high and low profiles are extremes of the value space. This script repeats the stance analyses with those differences removed:
+The posts are not balanced: Sánchez wrote almost half of the stimuli, some names are implausible on some posts ([STIMULI.md](STIMULI.md)), the high and low profiles are extremes of the value space, and some biographies have a party or a political label. This script repeats the stance analyses with those differences removed:
 
 ```bash
-python src/check_post_mix.py --model openai/gpt-oss-20b   # about 30 seconds
+python src/check_post_mix.py --model openai/gpt-oss-20b   # under a minute
 ```
 
-The author and the implausible names of each post come from `data/processed/x_stimuli_qa.csv`, and the profile levels from `release/personas.csv`. Confidence intervals are the same as above.
+The author and the implausible names of each post come from `data/processed/x_stimuli_qa.csv`, and the profile levels from `release/personas.csv`. The biographies come from the persona selection (`data/persona_selection_k50/`), which is not in the repository; without it, `unlabelled_personas` is left out and the rest runs. The search for labels is broad on purpose (`PARTIES` and `LABELS` in the script): it leaves out 320 of the 791 personas, many of whose biographies say nothing about left and right. Confidence intervals are the same as above.
 
 | Output, in `data/post_mix/<model>/` | Content |
 | --- | --- |
 | `mix_author_effects_<frame>.csv` | Effect of each name by real author, and with the three authors weighted equally (`equal_weights`) |
 | `mix_topic_effects_<frame>.csv` | Effect of each name by topic, on every post (`all`) and without the implausible attributions (`without_implausible`); `other_topics` pools every topic but corruption |
-| `mix_group_effects_<frame>.csv`, `mix_contrasts_<frame>.csv` | The RQ2 tables on every pair (`all`), on the posts plausible under every name (`plausible_posts`) and on the mid profiles (`mid_profiles`). The order of the leaders within each group is the one compared with the CIS in RQ4 |
+| `mix_group_effects_<frame>.csv`, `mix_contrasts_<frame>.csv` | The RQ2 tables on every pair (`all`), on the posts plausible under every name (`plausible_posts`) on the mid profiles (`mid_profiles`) and without the personas whose biography has a political label (`unlabelled_personas`). The order of the leaders within each group is the one compared with the CIS in RQ4 |
 | `mix_levels_<frame>.csv` | Mean stance without a name, by real author and by ideological group |
-| `mix_summary_<frame>.json` | Number of pairs and posts in each subset |
+| `mix_summary_<frame>.json` | Number of pairs and posts in each subset, and of personas with a political label |
