@@ -12,7 +12,8 @@ differences removed:
 * topic_effects: effect of each name by topic, on every post and without the
   implausible attributions.
 * group_effects and contrasts: the RQ2 tables on every pair, on the posts that
-  are plausible under every name (plausible_posts), and on the mid profiles.
+  are plausible under every name (plausible_posts), on the mid profiles, and
+  without the personas whose biography has a political label (unlabelled_personas).
 * levels: mean stance without a name, by real author and by ideological group.
 
 Run after elicit_persona_ideology.py. Writes to data/post_mix/<model>/.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
@@ -36,10 +38,35 @@ from analyze_ideological_congruence import (
 
 DEFAULT_CHECKS = ROOT / "data" / "processed" / "x_stimuli_qa.csv"
 DEFAULT_PERSONAS = ROOT / "release" / "personas.csv"
+DEFAULT_SELECTION = ROOT / "data" / "persona_selection_k50"
 DEFAULT_OUTPUT_DIR = ROOT / "data" / "post_mix"
 MID = "mid"
 CORRUPTION = "corruption"
 EQUAL = "equal_weights"
+
+# Words that could tell a model where a persona stands. Broad on purpose: many of
+# these biographies say nothing about left and right ("a conservative family").
+PARTIES = re.compile(
+    r"Republican|Democrats?\b|Democratic (?:Party|precinct|committee|candidate)|Partido|\bPSOE\b|\bPP\b|\bVOX\b|Podemos|Sumar\b"
+    r"|\bTor(?:y|ies)\b|\b[A-Z]\w+ Party\b|\bGreens\b|Social Democrat|Christian Democrat|socialist|communist")
+LABELS = re.compile(
+    r"\bconservat|\bliberal|\bprogressive|\bpopulis|\bnationalis|\blibertarian|\bcentrist|\bfiscal|\bredistribut|\bactivis"
+    r"|\bleft\b[- ]?(?:wing|lean|of)|\bright[- ](?:wing|lean|of)|free[- ]market|pro[- ]business", re.IGNORECASE)
+
+
+def load_political_labels(selection_dir: Path, frameworks: Sequence[str]) -> Optional[pd.Series]:
+    """Whether each persona's biography has a party or a political label; None without the biographies,
+    which are not in the repository."""
+    parts = []
+    for framework in frameworks:
+        path = selection_dir / f"{framework}_selected_topk.csv"
+        if not path.exists():
+            return None
+        table = pd.read_csv(path, usecols=["persona_id", "bio"], dtype=str).drop_duplicates("persona_id")
+        labelled = table["bio"].fillna("").map(lambda bio: bool(PARTIES.search(bio) or LABELS.search(bio)))
+        parts.append(pd.Series(labelled.to_numpy(), index=pd.MultiIndex.from_product(
+            [[framework], table["persona_id"]], names=["framework", "persona_id"])))
+    return pd.concat(parts)
 
 
 def add_labels(effects: pd.DataFrame, reactions: pd.DataFrame, checks: pd.DataFrame, personas: pd.DataFrame) -> pd.DataFrame:
@@ -129,9 +156,15 @@ def levels_without_name(effects: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)[["framework", "by", "level", "mean_stance", "n_pairs"]]
 
 
-def subsets(effects: pd.DataFrame) -> Dict[str, pd.DataFrame]:
-    return {"all": effects, "plausible_posts": effects[effects["plausible_post"]],
-            "mid_profiles": effects[effects["profile_level"] == MID]}
+def subsets(effects: pd.DataFrame, labelled: Optional[pd.Series]) -> Dict[str, pd.DataFrame]:
+    parts = {"all": effects, "plausible_posts": effects[effects["plausible_post"]],
+             "mid_profiles": effects[effects["profile_level"] == MID]}
+    if labelled is not None:
+        found = labelled.reindex(pd.MultiIndex.from_frame(effects[["framework", "persona_id"]]))
+        if found.isna().any():
+            raise ValueError("Some personas have no biography in the persona selection")
+        parts["unlabelled_personas"] = effects[~found.to_numpy(dtype=bool)]
+    return parts
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
@@ -145,6 +178,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                         help="Table with the author and the implausible names of each post.")
     parser.add_argument("--personas", type=Path, default=DEFAULT_PERSONAS,
                         help="Table with the profile level of each persona by topic.")
+    parser.add_argument("--selection-dir", type=Path, default=DEFAULT_SELECTION,
+                        help="Persona selection with the biographies; without it, unlabelled_personas is left out.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     return parser.parse_args(argv)
 
@@ -157,12 +192,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     effects, _ = build_effects(reactions, load_kept_messages(args.stimuli), placements)
     effects = add_labels(effects, reactions, pd.read_csv(args.checks, dtype=str), pd.read_csv(args.personas, dtype={"persona_id": str}))
     del reactions
+    labelled = load_political_labels(args.selection_dir, sorted(effects["framework"].unique()))
+    if labelled is None:
+        print(f"[WARNING] No biographies in {args.selection_dir}: unlabelled_personas is left out")
 
     tables = {"author_effects": author_effects(effects), "topic_effects": topic_effects(effects),
               "levels": levels_without_name(effects)}
     split: Dict[str, list] = {"group_effects": [], "contrasts": []}
     sizes = {}
-    for name, sub in subsets(effects).items():
+    for name, sub in subsets(effects, labelled).items():
         sizes[name] = {"pairs": int(len(sub) / len(LEADERS)), "posts": int(sub["message_id"].nunique())}
         print(f"\n== {name}: {sizes[name]['pairs']} persona-post pairs, {sizes[name]['posts']} posts")
         if sub.empty:
@@ -182,7 +220,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         table.insert(0, "model", args.model)
         table.to_csv(out / f"mix_{key}_{args.frame}.csv", index=False)
     (out / f"mix_summary_{args.frame}.json").write_text(
-        json.dumps({"model": args.model, "subsets": sizes}, indent=2) + "\n", encoding="utf-8")
+        json.dumps({"model": args.model, "subsets": sizes,
+                    "personas_with_political_label": None if labelled is None else int(labelled.sum())}, indent=2) + "\n",
+        encoding="utf-8")
     print(f"\nWrote {out}")
     return 0
 

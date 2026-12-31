@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 
 import pandas as pd
@@ -25,7 +26,7 @@ def stance(persona, post, condition):
     return -1 if condition == A and persona == "L" else 0
 
 
-def write_inputs(tmp_path, levels=None):
+def write_inputs(tmp_path, levels=None, bios=None):
     rows = [{"framework": "iw", "topic": POSTS[post][1], "persona_id": persona, "message_id": post,
              "speaker_condition": condition, "persona_sha256": persona, "stance": STANCES[stance(persona, post, condition) + 1],
              "agreement": 3, "legitimacy": 3, "offensiveness": 3, "endorsement": 3}
@@ -45,7 +46,11 @@ def write_inputs(tmp_path, levels=None):
     levels = levels or {"L": "mid", "R": "high"}
     pd.DataFrame([{"framework": "iw", "topic": t, "persona_id": p, "profile_level": level}
                   for p, level in levels.items() for t in ("corruption", "household_costs")]).to_csv(tmp_path / "personas.csv", index=False)
-    names = {"--reactions-dir": "reactions", "--ideology-dir": "ideology", "--stimuli": "stimuli.csv",
+    (tmp_path / "selection").mkdir()
+    if bios:
+        pd.DataFrame([{"persona_id": p, "bio": bio} for p, bio in bios.items()]).to_csv(
+            tmp_path / "selection" / "iw_selected_topk.csv", index=False)
+    names = {"--selection-dir": "selection", "--reactions-dir": "reactions", "--ideology-dir": "ideology", "--stimuli": "stimuli.csv",
              "--checks": "checks.csv", "--personas": "personas.csv", "--output-dir": "out"}
     return ["--model", "org/model"] + [x for flag, path in names.items() for x in (flag, str(tmp_path / path))]
 
@@ -98,3 +103,24 @@ def test_levels_count_each_pair_once(out):
 def test_a_persona_without_profile_level_stops_the_run(tmp_path):
     with pytest.raises(ValueError, match="profile level"):
         mix.main(write_inputs(tmp_path, levels={"L": "mid"}))
+
+
+def test_personas_with_a_political_label_are_left_out(tmp_path):
+    bios = {"L": "She votes in every election and keeps left when driving.", "R": "He volunteers for the Green Party."}
+    assert mix.main(write_inputs(tmp_path, bios=bios)) == 0
+    effects = read(tmp_path / "out" / SLUG, "group_effects", ["subset", "framework", "topic", "group", "leader"])
+    assert set(effects.loc["unlabelled_personas"].index.get_level_values("group")) == {"all", "left"}
+    summary = json.loads((tmp_path / "out" / SLUG / "mix_summary_spain.json").read_text())
+    assert summary["personas_with_political_label"] == 1
+
+
+def test_without_biographies_the_other_subsets_are_still_written(out):
+    effects = read(out, "group_effects", ["subset", "framework", "topic", "group", "leader"])
+    assert set(effects.index.get_level_values("subset")) == {"all", "plausible_posts", "mid_profiles"}
+
+
+@pytest.mark.parametrize("bio, labelled", [
+    ("raised in a Conservative household", True), ("backs fiscally prudent mayors", True), ("a right-leaning uncle", True),
+    ("the right of every neighbor to speak", True), ("does not vote or attend rallies", False), ("left the city at 20", False)])
+def test_political_labels(bio, labelled):
+    assert bool(mix.PARTIES.search(bio) or mix.LABELS.search(bio)) is labelled
