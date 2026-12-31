@@ -69,9 +69,9 @@ Output file: `data/processed/x_posts_internal.csv`, written by `src/build_x_tabl
 
 ## Stimuli tables
 
-Same columns for every source, compatible with the prompt-ready table of the previous paper. Pseudonymised, not anonymous: exact text remains searchable.
+Same columns for every source, compatible with the prompt-ready table of Greco et al. (2026). Pseudonymised, not anonymous: exact text remains searchable.
 
-Output files: `data/processed/congreso_stimuli.csv`, `data/processed/x_stimuli.csv`. The X table holds original posts only; quotes and replies stay in the internal table (`docs/PROPOSAL.md`, section 6).
+Output files: `data/processed/congreso_stimuli.csv`, `data/processed/x_stimuli.csv`. The X table holds original posts only; quotes and replies stay in the internal table, because they depend on another author's text.
 
 | Column | Description |
 | --- | --- |
@@ -84,7 +84,7 @@ Output files: `data/processed/congreso_stimuli.csv`, `data/processed/x_stimuli.c
 | `source_type` | As in the internal table |
 | `topic` | Canonical topic, `other`, or `review_needed` |
 | `keep_for_prompt` | `True` only after quality, topic and anonymization checks. X: `True` for the posts selected by `src/sample_x_stimuli.py` |
-| `is_morally_relevant` | Moral-relevance filter output. X: empty with the next two columns, because the filter is not used (`docs/PROPOSAL.md`, section 6) |
+| `is_morally_relevant` | Moral-relevance filter output. X: empty with the next two columns, because the filter is not used (`docs/STIMULI.md`) |
 | `dominant_moral_dimension` | Highest-scoring moral foundation |
 | `moral_max` | Score of the dominant dimension |
 | `isDeleted` | `True` if the message was removed from the source after collection |

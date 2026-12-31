@@ -1,14 +1,14 @@
 {
   "version": "1.0.0",
   "updated": "2026-10-19",
-  "description": "Quality filters (step 3), anonymization (step 6) and cross-attribution check (step 8) for the X stimuli, docs/PROPOSAL.md section 6. Results in docs/STIMULI.md.",
+  "description": "Quality filters, anonymization and cross-attribution check for the X stimuli. Results in docs/STIMULI.md.",
   "quality": {
     "min_chars": 40,
     "min_alpha_tokens": 7,
-    "note": "Thresholds of the previous paper (filter_spec 1.2.0), counted on the cleaned text. Its exact low-information list ('thank you', 'so true'...) is not needed: such texts are already below 7 words. Its truncation flag ('...') is not used: X API v2 returns the full text, including long posts, and in Spanish the ellipsis is usually stylistic."
+    "note": "Thresholds of Greco et al. (2026) (filter_spec 1.2.0), counted on the cleaned text. Their exact low-information list ('thank you', 'so true'...) is not needed: such texts are already below 7 words. Their truncation flag ('...') is not used: X API v2 returns the full text, including long posts, and in Spanish the ellipsis is usually stylistic."
   },
   "anonymization": {
-    "note": "As in the previous paper: the leaders and their parties are replaced, campaign tags too, institutions keep a plain name, and every other account becomes [USER]. Other politicians' names stay in the text. Order: hashtags, accounts, leader names, party names. Name patterns are case-insensitive and accept missing accents.",
+    "note": "As in Greco et al. (2026): the leaders and their parties are replaced, campaign tags too, institutions keep a plain name, and every other account becomes [USER]. Other politicians' names stay in the text. Order: hashtags, accounts, leader names, party names. Name patterns are case-insensitive and accept missing accents.",
     "actor_handles": ["sanchezcastejon", "NunezFeijoo", "Santi_ABASCAL"],
     "party_handle_pattern": "^(pp|gpp|psoe|psc|psdeg|pspv|psib|psn|pse|psocialista|socialist|gpsocialista|vox|gpvox)|psoe|vox_|ppopular|socialist",
     "party_handles": ["epp", "eppgroup", "patriotseu", "patriotsep", "ecrparty", "ecrgroup", "soc_intl", "pes_pse"],
@@ -77,7 +77,7 @@
     ],
     "leak_pattern": "sanchez|sanchis|castejon|feijoo|abascal|psoe|partido popular|partido socialista|\\bpp\\b|\\bvox\\b",
     "degraded": {"min_chars": 40, "min_words": 7, "short_text_chars": 80, "max_placeholders_in_short_text": 3},
-    "degraded_note": "Thresholds of the previous paper, on the anonymized text. Placeholders do not count as words."
+    "degraded_note": "Thresholds of Greco et al. (2026), on the anonymized text. Placeholders do not count as words."
   },
   "role_markers": {
     "normalization": "As in config/x_topic_keywords.json: URLs removed, lower-cased, accents removed, whitespace collapsed, exclude_phrases removed. Each group is compiled as \\b(?:p1|p2|...)\\b.",

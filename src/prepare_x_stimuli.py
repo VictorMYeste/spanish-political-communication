@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Clean and anonymize the X stimuli and flag implausible attributions.
 
-Steps 3 (quality filters), 6 (anonymization) and 8 (cross-attribution check)
-of docs/PROPOSAL.md, section 6, with the rules in config/x_stimulus_filters.json:
+Quality filters, anonymization and cross-attribution check, with the rules in
+config/x_stimulus_filters.json (docs/STIMULI.md):
 
 * The text is cleaned (HTML entities decoded, URLs removed, whitespace
   collapsed) and anonymized: the leaders become [POLITICAL_ACTOR], their

@@ -1,6 +1,6 @@
 # RQ2 analysis: ideological congruence
 
-> Does the speaker-attribution effect depend on the persona's elicited ideological self-placement? In particular, do personas respond more positively when the attributed speaker is ideologically closer to them? ([PROPOSAL.md](PROPOSAL.md), section 3)
+> Does the speaker-attribution effect depend on the persona's elicited ideological self-placement? In particular, do personas respond more positively when the attributed speaker is ideologically closer to them?
 
 Code: `src/analyze_ideological_congruence.py`. Inputs: the reactions (`data/spanish_reactions`), the elicited placements ([PERSONA_IDEOLOGY.md](PERSONA_IDEOLOGY.md)) and `keep_for_prompt` from `data/processed/x_stimuli.csv`.
 
@@ -45,4 +45,4 @@ An answer that failed validation was asked again, and not always in the same way
 python src/check_generation_mode.py --model mistralai/Ministral-3-8B-Instruct-2512   # under a minute
 ```
 
-It repeats the stance analysis on the persona–post pairs whose four answers were generated in the same way (`same_mode`) and on those whose four answers come from the first way (`first_mode`), and writes to `data/generation_mode/<model>/`: `mode_group_effects_<frame>.csv`, `mode_contrasts_<frame>.csv`, `mode_shifts_<frame>.csv` (mean effect by the modes of the two answers subtracted) and `mode_summary_<frame>.json`. These subsets are not random samples: which pairs share a mode depends on the persona, the posts and the answers.
+It repeats the RQ1, RQ2 and RQ3 stance analyses on the persona–post pairs whose four answers were generated in the same way (`same_mode`) and on those whose four answers come from the first way (`first_mode`), and writes to `data/generation_mode/<model>/`: `mode_group_effects_<frame>.csv`, `mode_contrasts_<frame>.csv`, `mode_topic_effects_<frame>.csv` (RQ1 and RQ3: mean effect of each name by framework and topic), `mode_shifts_<frame>.csv` (mean effect by the modes of the two answers subtracted) and `mode_summary_<frame>.json`. These subsets are not random samples: which pairs share a mode depends on the persona, the posts and the answers.
