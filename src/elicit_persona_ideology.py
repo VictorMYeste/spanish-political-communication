@@ -7,7 +7,7 @@ centre and right groups; it is never shown to the persona when it judges posts.
 Design and wording: docs/PERSONA_IDEOLOGY.md.
 
 The persona text must be exactly the one the persona had when it judged the
-posts, so it is built by Candida's reaction script (--reactions-script), not
+posts, so it is built by the reaction generator (--reactions-script), not
 rebuilt here. --reactions-dir checks that every persona_sha256 matches the
 reaction outputs.
 
@@ -33,6 +33,7 @@ from types import ModuleType
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
+REACTIONS_FOLDER = "paper_code_github/src"
 DEFAULT_REACTIONS_SCRIPT = "generate_spanish_counterfactual_reactions_v1_3_0.py"
 DEFAULT_SELECTION = ROOT / "data" / "persona_selection_k50"
 DEFAULT_OUTPUT_DIR = ROOT / "data" / "persona_ideology"
@@ -289,7 +290,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
                         default=DEFAULT_SELECTION / "mft_selected_responses_k50_normalized.json",
                         help="MFQ-2 item responses, used by MFT only.")
     parser.add_argument("--reactions-script", type=Path, default=None,
-                        help=f"Reaction generator that built the persona texts (default: src/ or candida_spanish_reactions/{DEFAULT_REACTIONS_SCRIPT}).")
+                        help=f"Reaction generator that built the persona texts (default: {REACTIONS_FOLDER}/{DEFAULT_REACTIONS_SCRIPT}).")
     parser.add_argument("--reactions-dir", type=Path, default=None,
                         help="Reaction outputs (e.g. data/spanish_reactions) to check the persona texts against.")
     parser.add_argument("--allow-mismatch", action="store_true",
@@ -310,11 +311,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 
 def default_reactions_script() -> Path:
-    for folder in ("src", "candida_spanish_reactions"):
-        path = ROOT / folder / DEFAULT_REACTIONS_SCRIPT
-        if path.exists():
-            return path
-    return ROOT / "src" / DEFAULT_REACTIONS_SCRIPT
+    return ROOT / REACTIONS_FOLDER / DEFAULT_REACTIONS_SCRIPT
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

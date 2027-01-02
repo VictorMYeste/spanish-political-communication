@@ -4,11 +4,9 @@ __pycache__/
 *.py[cod]
 data/*
 !data/README.md
+paper_code_github/data/
 *.part
 .env
-
-# Candida test files shared with Victor, not to be committed
-candida_spanish_reactions/
 
 # Shared files
 shared

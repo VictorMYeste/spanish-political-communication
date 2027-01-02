@@ -209,7 +209,7 @@ python src/assign_x_topics.py --overwrite-spotcheck  # draws a new sample, losin
 
 ### Spot check
 
-Víctor Yeste checked the 100 posts of `x_topic_spotcheck.csv` on 18 October 2026, one annotator. The sample was drawn with registry 1.1.0, before the fixes of 1.2.0, so the figures are those of the registry as it was checked; measuring 1.2.0 on the same sample would overstate its precision. Two criteria are reported:
+One of the authors checked the 100 posts of `x_topic_spotcheck.csv` on 18 October 2026, one annotator. The sample was drawn with registry 1.1.0, before the fixes of 1.2.0, so the figures are those of the registry as it was checked; measuring 1.2.0 on the same sample would overstate its precision. Two criteria are reported:
 
 * **Word sense** (`is_correct`): the matched term is used in the sense of the topic.
 * **Main topic** (`is_main_topic`): the post is mainly about the topic, not a passing mention in a list or an insult. This is the stricter criterion and the relevant one for RQ3, where personas judge the position a post takes on its topic.

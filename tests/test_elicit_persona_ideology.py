@@ -29,7 +29,7 @@ def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-# A stand-in for Candida's reaction script: the same three names the script uses.
+# A stand-in for the reaction generator: the same three names the script uses.
 FAKE_REACTIONS_SCRIPT = '''
 import hashlib, re
 TOPICS = ["economy_employment", "corruption"]
