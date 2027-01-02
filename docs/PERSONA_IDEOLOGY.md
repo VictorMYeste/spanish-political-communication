@@ -30,7 +30,7 @@ The groups are left 1–4, centre 5–6 and right 7–10 (`GROUPS` in the script
 
 ## Running it
 
-The persona text is built by the reaction script that produced the reactions, so the answer comes from exactly the same profile. It is not in the repository; pass it with `--reactions-script` (by default `src/` or `candida_spanish_reactions/generate_spanish_counterfactual_reactions_v1_3_0.py`). A persona selected for several topics has the same text in all of them and is asked once: 441 IW and 350 MFT personas, 791 calls.
+The persona text is built by the reaction script that produced the reactions, so the answer comes from exactly the same profile. By default that is `paper_code_github/src/generate_spanish_counterfactual_reactions_v1_3_0.py`; pass another one with `--reactions-script`. A persona selected for several topics has the same text in all of them and is asked once: 441 IW and 350 MFT personas, 791 calls.
 
 ```bash
 python src/elicit_persona_ideology.py --framework iw  --reactions-dir data/spanish_reactions --dry-run

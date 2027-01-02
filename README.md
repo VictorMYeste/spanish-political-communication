@@ -56,6 +56,9 @@ src/      X corpus             check_x_access.py, collect_x.py, build_x_tables.p
           figures              plot_by_placement.py, plot_cis_over_time.py
           shareable labels     export_release.py
           follow-up paper      collect_congreso.py, collect_moncloa.py, collect_pp_media.py, extract_*.py
+paper_code_github/             code of the reactions, with its own README and requirements:
+          persona selection, reaction generators, Wald tests and model comparisons,
+          and the notebook of the RQ1 and RQ3 tables and figures
 release/  posts.csv            post IDs with author, topic, quality checks and role markers
           personas.csv         persona IDs with topic, profile level and left-right self-placement by model
 tests/    pytest tests, no network access
