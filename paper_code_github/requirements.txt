@@ -1,0 +1,9 @@
+numpy
+pandas>=2.0
+matplotlib>=3.7
+scikit-learn
+scipy
+statsmodels
+openai>=1.0
+ipython
+jupyterlab
